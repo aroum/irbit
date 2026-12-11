@@ -1,0 +1,132 @@
+name: Measure launcher UI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0' 'emulator' 'system-images;android-36;google_apis;x86_64'
+      - name: Build both release APKs
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/baseline" ec87fa3dd7e00473b3a2e7db3d1b393b09f16c31
+          (cd "$RUNNER_TEMP/baseline" && ./gradlew assembleRelease)
+          ./gradlew assembleRelease
+          mkdir -p measurements
+          cp "$RUNNER_TEMP/baseline/app/build/outputs/apk/release/app-release-unsigned.apk" measurements/before.apk
+          cp app/build/outputs/apk/release/app-release-unsigned.apk measurements/after.apk
+      - name: Build benchmark releases and fixture
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/current" HEAD
+          for variant in before after; do
+            checkout="$RUNNER_TEMP/baseline"
+            if [[ "$variant" == after ]]; then checkout="$RUNNER_TEMP/current"; fi
+            python3 .github/scripts/measure-launcher-ui.py instrument "$checkout"
+            (cd "$checkout" && ./gradlew assembleRelease)
+            cp "$checkout/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$variant-ui-unsigned.apk"
+          done
+          python3 .github/scripts/measure-launcher-ui.py fixture "$RUNNER_TEMP/fixture-manifest.xml"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" link -o "$RUNNER_TEMP/fixture-unsigned.apk" \
+            --manifest "$RUNNER_TEMP/fixture-manifest.xml" --min-sdk-version 29 --target-sdk-version 36 \
+            -I "$ANDROID_HOME/platforms/android-36/android.jar"
+      - name: Sign APKs and record uninstrumented release sizes
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/benchmark.jks" -storepass benchmark -keypass benchmark -alias benchmark -keyalg RSA -dname CN=Benchmark
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          for variant in before after; do
+            "$apksigner" sign --ks "$RUNNER_TEMP/benchmark.jks" --ks-pass pass:benchmark --out "$RUNNER_TEMP/$variant.apk" "measurements/$variant.apk"
+            "$apksigner" sign --ks "$RUNNER_TEMP/benchmark.jks" --ks-pass pass:benchmark \
+              --out "$RUNNER_TEMP/$variant-ui.apk" "$RUNNER_TEMP/$variant-ui-unsigned.apk"
+            wc -c < "$RUNNER_TEMP/$variant.apk" > "measurements/$variant.bytes"
+            printf '%s: %s bytes\n' "$variant" "$(cat "measurements/$variant.bytes")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          "$apksigner" sign --ks "$RUNNER_TEMP/benchmark.jks" --ks-pass pass:benchmark \
+            --out "$RUNNER_TEMP/fixture.apk" "$RUNNER_TEMP/fixture-unsigned.apk"
+      - name: Measure cold startup, drawer, and search
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chmod a+rw /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/launcher-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager create avd --force --name launcher --path "$ANDROID_AVD_HOME/launcher.avd" --package 'system-images;android-36;google_apis;x86_64' <<< no
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx launcher
+          "$ANDROID_HOME/emulator/emulator" -avd launcher -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -partition-size 2048 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'status=$?; if (( status != 0 )); then tail -120 "$RUNNER_TEMP/emulator.log"; adb devices; fi' EXIT
+          for attempt in $(seq 1 120); do
+            kill -0 "$emulator_pid"
+            if [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" == 1 ]]; then
+              break
+            fi
+            sleep 2
+          done
+          [[ "$(timeout 5 adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]
+          app=io.github.aroum.launcher
+          adb install "$RUNNER_TEMP/fixture.apk"
+          for variant in before after; do
+            adb install -r "$RUNNER_TEMP/$variant.apk"
+            adb shell pm clear "$app"
+            adb shell cmd package set-home-activity "$app/.MainActivity"
+            adb shell cmd package compile -m speed -f "$app"
+            for sample in $(seq 1 32); do
+              adb shell am force-stop "$app"
+              result="$(timeout 30 adb shell am start -W -n "$app/.MainActivity" | tr -d '\r')"
+              awk '/^TotalTime:/ { print $2; found=1 } END { if (!found) exit 1 }' <<< "$result" >> "measurements/$variant.ms"
+            done
+            adb shell dumpsys meminfo "$app" > "measurements/$variant.home-meminfo.txt"
+            dimensions="$(adb shell wm size | tail -1 | awk '{print $NF}' | tr -d '\r')"
+            width="${dimensions%x*}"
+            height="${dimensions#*x}"
+            adb shell dumpsys gfxinfo "$app" reset > /dev/null
+            adb shell input swipe "$((width / 2))" "$((height * 4 / 5))" "$((width / 2))" "$((height * 2 / 5))" 200
+            adb shell uiautomator dump /sdcard/launcher-benchmark.xml >/dev/null
+            adb shell cat /sdcard/launcher-benchmark.xml > "measurements/$variant.drawer.xml"
+            grep -q 'Search apps' "measurements/$variant.drawer.xml"
+            adb shell dumpsys input_method > "measurements/$variant.ime.txt"
+            adb shell input text 'settings'
+            adb shell dumpsys gfxinfo "$app" framestats > "measurements/$variant.drawer-frames.txt"
+            adb shell dumpsys meminfo "$app" > "measurements/$variant.search-meminfo.txt"
+            adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER \
+              > "measurements/$variant.launcher-components.txt"
+            adb install -r "$RUNNER_TEMP/$variant-ui.apk"
+            adb shell am force-stop "$app"
+            adb shell cmd package compile -m speed -f "$app"
+            python3 .github/scripts/measure-launcher-ui.py measure "measurements/$variant.ui.txt"
+          done
+          python3 - <<'PY' | tee "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          from statistics import median
+          for variant in ("before", "after"):
+              root = Path("measurements")
+              size = int((root / f"{variant}.bytes").read_text())
+              samples = sorted(map(int, (root / f"{variant}.ms").read_text().split()[2:]))
+              print(f"- {variant}: {size} bytes signed, median {median(samples)} ms, p95 {samples[28]} ms")
+          PY
+          python3 .github/scripts/measure-launcher-ui.py summarize measurements \
+            | tee measurements/ui-summary.txt | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: launcher-ui-measurements
+          retention-days: 3
+          path: |
+            measurements/*.ms
+            measurements/*.bytes
+            measurements/*.txt
+            measurements/*.xml

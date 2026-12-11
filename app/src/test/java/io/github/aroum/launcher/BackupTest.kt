@@ -1,0 +1,93 @@
+package io.github.aroum.launcher
+
+import org.json.JSONArray
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class BackupTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    @Test fun stagesFontWithSameIdWithoutReplacingInstalledFile() {
+        val installed = temp.newFolder("fonts")
+        val active = installed.resolve("custom.ttf").apply { writeText("current font") }
+        val staged = temp.newFolder("restore")
+        val incoming = ByteArray(12).apply { this[1] = 1 }
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            val entries = mapOf(
+                "manifest.json" to """{"version":1}""".toByteArray(),
+                "settings.json" to """{"theme":0,"font":"custom"}""".toByteArray(),
+                "apps.json" to "{}".toByteArray(),
+                "fonts/custom.ttf" to incoming,
+            )
+            for ((name, data) in entries) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(data)
+                zip.closeEntry()
+            }
+        }
+
+        val values = Backup.read(bytes.toByteArray().inputStream(), staged)
+        val font = JSONArray(values.getValue("imported_fonts") as String).getJSONObject(0)
+        val filename = font.getString("file")
+        assertEquals("custom", font.getString("id"))
+        assertNotEquals(active.name, filename)
+        assertArrayEquals(incoming, staged.resolve(filename).readBytes())
+        assertEquals("current font", active.readText())
+        staged.deleteRecursively()
+        assertEquals(listOf(active.name), installed.list()?.toList())
+    }
+
+    @Test fun roundTripsGroupsWithPipesAndPinsAboveTheDisplayLimit() {
+        val order = JSONArray(listOf("Work|Personal", "Other")).toString()
+        val preferences = mapOf(
+            "groups" to setOf("Work|Personal", "Other"),
+            "group_order" to order,
+            "max_pins" to 1,
+            "pins" to "one|two",
+        )
+        val bytes = ByteArrayOutputStream()
+        Backup.write(bytes, preferences, "")
+        val restored = Backup.read(bytes.toByteArray().inputStream())
+        assertEquals(listOf("Work|Personal", "Other"),
+            decodeGroupOrder(restored.getValue("group_order") as String, setOf("Work|Personal", "Other")))
+        assertEquals("one|two", restored["pins"])
+        assertEquals(1, restored["max_pins"])
+        assertEquals(listOf("Work|Personal"), decodeGroupOrder("Work|Personal", setOf("Work|Personal")))
+    }
+
+    @Test fun rejectsUnexpectedArchivePaths() {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("../settings.json"))
+            zip.write(byteArrayOf(1))
+        }
+        assertThrows(IllegalStateException::class.java) { Backup.read(bytes.toByteArray().inputStream()) }
+    }
+
+    @Test fun enforcesUncompressedSizeLimit() {
+        val bytes = byteArrayOf(1, 2)
+        assertArrayEquals(bytes, bytes.inputStream().readBounded(2))
+        assertThrows(IllegalArgumentException::class.java) { bytes.inputStream().readBounded(1) }
+    }
+
+    @Test fun rejectsExcessBackupEntries() {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            repeat(MAX_BACKUP_ENTRIES + 1) { index ->
+                zip.putNextEntry(ZipEntry("themes/user/t$index-dark.json"))
+                zip.write("{}".toByteArray())
+                zip.closeEntry()
+            }
+        }
+        assertThrows(IllegalArgumentException::class.java) { Backup.read(bytes.toByteArray().inputStream()) }
+    }
+}

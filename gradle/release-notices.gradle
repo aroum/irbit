@@ -1,0 +1,65 @@
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
+
+def runtime = providers.provider { configurations.getByName('releaseRuntimeClasspath') }
+def inventoryDirectory = layout.buildDirectory.dir('release-notices')
+
+def inventory = tasks.register('collectReleaseNotices') {
+    inputs.files(runtime)
+    outputs.dir(inventoryDirectory)
+    doLast {
+        File output = inventoryDirectory.get().asFile
+        project.delete(output)
+        output.mkdirs()
+
+        def preserveNotice = { String name, InputStream source, File destination ->
+            if (name ==~ /(?i)(META-INF\/)?(LICENSE|LICENCE|NOTICE|COPYING|COPYRIGHT)([._-][^\/]*)?/) {
+                File target = new File(destination, name)
+                target.parentFile.mkdirs()
+                target.withOutputStream { source.transferTo(it) }
+            }
+        }
+        def artifacts = runtime.get().resolvedConfiguration.resolvedArtifacts.sort {
+            it.moduleVersion.id.toString() + ':' + it.file.name
+        }
+        new File(output, 'release-runtime-dependencies.txt').text = artifacts.collect { artifact ->
+            "${artifact.moduleVersion.id}\t${artifact.file.name}"
+        }.unique().join('\n') + '\n'
+
+        artifacts.each { artifact ->
+            if (!(artifact.file.name.endsWith('.jar') || artifact.file.name.endsWith('.aar'))) return
+            def id = artifact.moduleVersion.id
+            def destination = new File(output, "upstream/${id.group}/${id.name}/${id.version}/${artifact.file.name}")
+            new ZipFile(artifact.file).withCloseable { archive ->
+                archive.entries().each { entry ->
+                    if (entry.isDirectory()) return
+                    archive.getInputStream(entry).withCloseable { stream ->
+                        if (entry.name == 'classes.jar' || entry.name ==~ /libs\/[\w.-]+\.jar/) {
+                            new ZipInputStream(stream).withCloseable { nested ->
+                                for (def child = nested.nextEntry; child != null; child = nested.nextEntry) {
+                                    if (!child.isDirectory()) {
+                                        preserveNotice(child.name, nested, new File(destination, entry.name))
+                                    }
+                                }
+                            }
+                        } else {
+                            preserveNotice(entry.name, stream, destination)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+tasks.register('packageReleaseNotices', Zip) {
+    dependsOn(inventory)
+    from(inventoryDirectory)
+    from(rootProject.file('NOTICE'))
+    from(rootProject.file('LICENSE'))
+    from(rootProject.file('licenses')) { into('licenses') }
+    from(rootProject.file('docs/en/weather-sources.md')) { into('docs/en') }
+    from(rootProject.file('docs/ru/weather-sources.md')) { into('docs/ru') }
+    archiveFileName = 'third-party-licenses.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}

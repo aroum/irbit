@@ -1,0 +1,38 @@
+<resources>
+    <style name="LauncherThemeDark" parent="Theme.Material3Expressive.Dark.NoActionBar">
+        <item name="colorPrimary">#83A598</item>
+        <item name="colorOnPrimary">#282828</item>
+        <item name="colorSurface">#282828</item>
+        <item name="colorSurfaceContainerHigh">#3C3836</item>
+        <item name="colorOnSurface">#EBDBB2</item>
+        <item name="android:textColorPrimary">#EBDBB2</item>
+        <item name="android:textColorSecondary">#BDAE93</item>
+        <item name="colorOnSurfaceVariant">#BDAE93</item>
+        <item name="colorSecondaryContainer">#504945</item>
+        <item name="colorOnSecondaryContainer">#EBDBB2</item>
+        <item name="colorOutline">#A89984</item>
+    </style>
+    <style name="LauncherThemeLight" parent="Theme.Material3Expressive.Light.NoActionBar">
+        <item name="colorPrimary">#076678</item>
+        <item name="colorOnPrimary">#FBF1C7</item>
+        <item name="colorSurface">#FBF1C7</item>
+        <item name="colorSurfaceContainerHigh">#EBDBB2</item>
+        <item name="colorOnSurface">#3C3836</item>
+        <item name="android:textColorPrimary">#3C3836</item>
+        <item name="android:textColorSecondary">#665C54</item>
+        <item name="colorOnSurfaceVariant">#665C54</item>
+        <item name="colorSecondaryContainer">#D5C4A1</item>
+        <item name="colorOnSecondaryContainer">#3C3836</item>
+        <item name="colorOutline">#7C6F64</item>
+    </style>
+    <dimen name="touch_target">48dp</dimen>
+    <dimen name="screen_gutter">20dp</dimen>
+    <dimen name="screen_spacing">12dp</dimen>
+    <dimen name="group_radius">24dp</dimen>
+    <dimen name="field_radius">20dp</dimen>
+    <dimen name="settings_row_height">56dp</dimen>
+    <dimen name="settings_category_height">64dp</dimen>
+    <dimen name="settings_row_inset">16dp</dimen>
+    <dimen name="segment_gap">2dp</dimen>
+    <dimen name="segment_radius">6dp</dimen>
+</resources>

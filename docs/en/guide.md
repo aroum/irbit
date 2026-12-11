@@ -1,0 +1,29 @@
+**Language / Язык:** [English](guide.md) | [Русский](../ru/guide.md)
+
+---
+
+# User guide
+
+irbit runs on Android 12 and later and follows Android's language setting. On first launch, it offers to become your default Home app. You can open that prompt again in **Settings → Home screen**.
+
+## Home screen
+
+You can hide the clock, date, weather, calendar, and note individually. Home screen settings control the time and date formats. Tap the clock to open your clock app, or tap the date or a calendar entry to open the calendar. irbit reads the selected calendars with Android's permission and shows today's ongoing and upcoming events, with all-day events first.
+
+Choose the weather city manually. Pick °C or °F, decide whether to show the condition description, and set a refresh interval of 30–180 minutes. Older saved reports are marked as cached. [Weather sources and terms](weather-sources.md)
+
+Pin up to 12 apps and arrange them in one to four columns. Long-press a pinned app to open its menu.
+
+## Gestures and app drawer
+
+By default, swipe up for the app drawer, swipe right for the note editor, and long-press an empty area for Settings. Swiping down opens the notification shade once you enable the accessibility service. You can reassign these gestures.
+
+Search runs locally against original names and app aliases. Sort alphabetically or by launch frequency in irbit. Long-press an app to pin, rename, hide or group it, or open Android's uninstall prompt. Restore hidden apps from **Settings → Apps → Hidden apps**. The drawer shows apps from the primary profile.
+
+## Markdown note
+
+irbit keeps one local note and saves edits automatically. Switch between editing and preview to see headings, emphasis, lists, quotes, links and code. Tap a task checkbox on Home or in the preview to switch between `[ ]` and `[x]`.
+
+## Data and permissions
+
+App launch counts stay on your device. Internet access is used only for weather and city search. See [Privacy](privacy.md) for details on local data and permissions.

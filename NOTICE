@@ -1,0 +1,9 @@
+irbit — Copyright (c) 2026 aroum. The original application code is licensed under MIT.
+
+The Android application includes Material Components for Android, AndroidX,
+the Kotlin standard library, and their runtime dependencies. Those components
+retain their original licenses. See licenses/Apache-2.0.txt and the dependency
+inventory and upstream notices in the release's third-party-licenses.zip.
+
+Weather and geocoding are remote services. Their data and terms are described
+in docs/en/weather-sources.md and docs/ru/weather-sources.md.
