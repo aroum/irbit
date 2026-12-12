@@ -60,7 +60,7 @@
     <string name="calendar_unavailable">Нет доступных календарей</string>
     <string name="calendar_all_day">Весь день</string>
     <string name="notifications_service">Жест панели уведомлений</string>
-    <string name="notifications_description">Включите службу специальных возможностей лаунчера, чтобы открывать панель уведомлений свайпом вниз.</string>
+    <string name="notifications_description">Включите службу специальных возможностей irbit, чтобы открывать уведомления и быстрые настройки жестами.</string>
     <string name="left_gesture">Свайп влево</string>
     <string name="no_action">Без действия</string>
     <string name="app_icons">Иконки приложений</string>
@@ -199,4 +199,5 @@
     <string name="weather_geocoding_credit">Данные о городах: GeoNames</string>
     <string name="weather_geocoding_api">Геокодирование через Open-Meteo</string>
     <string name="weather_data_license">Данные %1$s · CC BY 4.0 · единицы и описания адаптированы</string>
+    <string name="split_shade_swipe">Верхний свайп: уведомления слева, быстрые настройки справа</string>
 </resources>

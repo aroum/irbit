@@ -60,7 +60,7 @@
     <string name="calendar_unavailable">No calendars available</string>
     <string name="calendar_all_day">All day</string>
     <string name="notifications_service">Notification panel gesture</string>
-    <string name="notifications_description">Enable the launcher’s accessibility service to open the notification panel with a downward swipe.</string>
+    <string name="notifications_description">Enable irbit’s accessibility service to open notifications and quick settings with gestures.</string>
     <string name="left_gesture">Swipe left</string>
     <string name="no_action">No action</string>
     <string name="app_icons">App icons</string>
@@ -199,4 +199,5 @@
     <string name="weather_geocoding_credit">City data by GeoNames</string>
     <string name="weather_geocoding_api">Geocoding via Open-Meteo</string>
     <string name="weather_data_license">%1$s data · CC BY 4.0 · units and descriptions adapted</string>
+    <string name="split_shade_swipe">Split top swipe: notifications / quick settings</string>
 </resources>

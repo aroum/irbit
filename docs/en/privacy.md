@@ -17,5 +17,5 @@ The rest of the launcher works offline. When you tap an external link, Android o
 - App launch counts are stored locally for sorting. You can reset them under **Settings → Apps**.
 - Your note, settings, app aliases, groups, imported themes and fonts are stored on your device. irbit reads calendar data with your permission. Calendar events and the app list are never sent anywhere.
 - The last crash report is stored locally. You can view or copy it manually under **Settings → About**.
-- The optional accessibility service opens the notification shade when you use the configured gesture. It does not read screen or notification contents.
+- The optional accessibility service opens the notification shade or quick settings when you use the configured gesture. It does not read screen or notification contents.
 - [Backups](backup.md) are exported on request to a destination you choose. The ZIP is unencrypted and can contain your note, settings and launch counts.

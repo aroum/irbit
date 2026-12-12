@@ -365,7 +365,7 @@ class MainActivity : Activity() {
                     )
                 val action = when {
                     -dy > dp(64) && -dy > kotlin.math.abs(dx) && !noteScrolled -> preferences.getInt("gesture_up", GESTURE_APPS)
-                    dy > dp(64) && dy > kotlin.math.abs(dx) && !noteScrolled -> preferences.getInt("gesture_down", GESTURE_NOTIFICATIONS)
+                    dy > dp(64) && dy > kotlin.math.abs(dx) && !noteScrolled -> downwardGesture()
                     dx > dp(64) && dx > kotlin.math.abs(dy) && downX > dp(24) -> preferences.getInt("gesture_right", GESTURE_NOTE)
                     -dx > dp(64) && -dx > kotlin.math.abs(dy) && downX < screen.width - dp(24) -> preferences.getInt("gesture_left", GESTURE_NONE)
                     else -> null
@@ -381,6 +381,13 @@ class MainActivity : Activity() {
             }
         }
         return super.dispatchTouchEvent(event)
+    }
+
+    private fun downwardGesture(): Int {
+        if (enabled("split_shade_swipe") && downY <= screen.paddingTop + dp(128)) {
+            return if (downX < screen.width / 2f) GESTURE_NOTIFICATIONS else GESTURE_QUICK_SETTINGS
+        }
+        return preferences.getInt("gesture_down", GESTURE_NOTIFICATIONS)
     }
 
     private fun show(destination: Page) {
@@ -1593,6 +1600,7 @@ class MainActivity : Activity() {
         gestureRow(R.string.gesture_down, "gesture_down", GESTURE_NOTIFICATIONS)
         gestureRow(R.string.gesture_left, "gesture_left", GESTURE_NONE)
         gestureRow(R.string.gesture_right, "gesture_right", GESTURE_NOTE)
+        switchSetting(content, R.string.split_shade_swipe, "split_shade_swipe")
         setting(content, getString(R.string.notifications_service)) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     }
 
@@ -2739,8 +2747,8 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun openNotifications() {
-        if (!NotificationsService.openPanel()) {
+    private fun openNotifications(quickSettings: Boolean = false) {
+        if (!NotificationsService.openPanel(quickSettings)) {
             dialogBuilder().setMessage(R.string.notifications_description)
                 .setPositiveButton(android.R.string.ok) { _, _ -> open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                 .setNegativeButton(android.R.string.cancel, null).show()
@@ -2992,6 +3000,7 @@ class MainActivity : Activity() {
     private fun performGesture(action: Int) {
         when (action) {
             GESTURE_NOTIFICATIONS -> openNotifications()
+            GESTURE_QUICK_SETTINGS -> openNotifications(quickSettings = true)
             GESTURE_SETTINGS -> show(Page.SETTINGS)
             GESTURE_APPS -> show(Page.APPS)
             GESTURE_NOTE -> show(Page.NOTE)
@@ -3129,6 +3138,7 @@ class MainActivity : Activity() {
         private const val GESTURE_SETTINGS = 2
         private const val GESTURE_APPS = 3
         private const val GESTURE_NOTE = 4
+        private const val GESTURE_QUICK_SETTINGS = 5
         private const val DEFAULT_MAX_PINS = 5
         private val MAX_PINS_RANGE = 1..12
         private const val CALENDAR_PERMISSION = 20

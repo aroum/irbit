@@ -19,6 +19,10 @@ class NotificationsService : AccessibilityService() {
     companion object {
         private var instance: NotificationsService? = null
 
-        fun openPanel() = instance?.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) == true
+        fun openPanel(quickSettings: Boolean): Boolean {
+            val action = if (quickSettings) AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
+            else AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            return instance?.performGlobalAction(action) == true
+        }
     }
 }
