@@ -13,3 +13,7 @@ Configure `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIA
 ## Performance
 
 Record the device, Android and APK versions, compilation mode, app count and signed APK size. The Measure launcher UI workflow compares two builds on the same emulator using 500 launchable components. It reports the median and p95 across 30 measured runs after five warmups. Use a physical device for performance measurements representative of daily use. Check cold start, time to Home and keyboard display, memory, and dropped frames with and without network constraints.
+
+## Local debugging
+
+Enable **Settings → About → Debugging**. Reproduce single-result auto-launch and return to Home. Then use **Export performance report** to save a TXT file. The latest 100 timings are kept in memory until the process exits. The report measures the search-to-launch delay, the Android launch call, handoff, Home view creation, and Home frame submission. It contains no search terms or app names and does not measure drawing in the launched app.

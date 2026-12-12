@@ -143,6 +143,19 @@ class MainActivity : Activity() {
     private var date: TextView? = null
     private var homeNoteScroll: ScrollView? = null
     private var pinMoving = false
+    private var homeReturnStarted: Long? = null
+    private var appLaunchStarted: Long? = null
+
+    private fun timingStart(): Long? =
+        if (enabled("debug_performance")) android.os.SystemClock.elapsedRealtime() else null
+
+    private fun recordTiming(stage: String, start: Long?) {
+        if (start == null || !enabled("debug_performance")) return
+        val elapsed = android.os.SystemClock.elapsedRealtime() - start
+        if (performanceTimings.size == 100) performanceTimings.removeFirst()
+        performanceTimings.addLast("$stage: $elapsed ms")
+    }
+
     private var appliedWindowBackground: Int? = null
     private var downInNoteScroll = false
     private var downNoteScrollY = 0
@@ -256,6 +269,14 @@ class MainActivity : Activity() {
 
     override fun onPostResume() {
         super.onPostResume()
+        val homeStarted = homeReturnStarted ?: timingStart()
+        homeReturnStarted = null
+        if (page == Page.HOME && homeStarted != null && screen.isHardwareAccelerated) {
+            screen.viewTreeObserver.registerFrameCommitCallback {
+                recordTiming("Home to frame submitted", homeStarted)
+            }
+            screen.invalidate()
+        }
         val held = getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_HOME) == true
         if (!held && !preferences.getBoolean("home_offer_seen", false)) {
             dialogBuilder().setMessage(R.string.home_offer)
@@ -281,6 +302,7 @@ class MainActivity : Activity() {
     }
 
     override fun onStart() {
+        homeReturnStarted = timingStart()
         invalidateClockFormats()
         super.onStart()
         started = true
@@ -299,6 +321,12 @@ class MainActivity : Activity() {
         updateWeather()
         if (page == Page.HOME && enabled("show_calendar", canReadCalendar)) observeCalendar()
         else unobserveCalendar()
+    }
+
+    override fun onPause() {
+        recordTiming("App launch to irbit pause", appLaunchStarted)
+        appLaunchStarted = null
+        super.onPause()
     }
 
     override fun onStop() {
@@ -325,6 +353,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (homeReturnStarted == null) homeReturnStarted = timingStart()
         show(Page.HOME)
     }
 
@@ -395,6 +424,7 @@ class MainActivity : Activity() {
     private fun show(destination: Page) {
         if (restoring && destination == Page.NOTE) return
         val opening = destination != page
+        val homeBuildStarted = if (destination == Page.HOME) timingStart() else null
         if (page == Page.NOTE) persistNote()
         if (destination != Page.APPS) {
             getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(screen.windowToken, 0)
@@ -452,6 +482,7 @@ class MainActivity : Activity() {
             Page.SETTINGS -> settings()
             Page.NOTE -> noteEditor()
         }
+        recordTiming("Build Home views", homeBuildStarted)
         if (opening && page != Page.HOME && !showWallpaper && enabled("animations", true) &&
             android.animation.ValueAnimator.areAnimatorsEnabled()
         ) {
@@ -1136,6 +1167,7 @@ class MainActivity : Activity() {
         }
         var matches = emptyList<Triple<LauncherActivityInfo, String, CharSequence>>()
         var autoLaunch: Runnable? = null
+        var queryChangedAt: Long? = null
         val adapter = object : BaseAdapter() {
             override fun getCount() = matches.size
             override fun getItem(position: Int) = matches[position]
@@ -1292,6 +1324,7 @@ class MainActivity : Activity() {
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
+                queryChangedAt = timingStart()
                 filterResults()
             }
             override fun afterTextChanged(text: Editable?) {
@@ -1301,6 +1334,7 @@ class MainActivity : Activity() {
                 val candidate = matches.singleOrNull()?.first ?: return
                 val query = text?.toString()?.trim().orEmpty()
                 if (query.isEmpty() || !enabled("auto_launch")) return
+                val autoLaunchStarted = queryChangedAt
                 val launchWhenReady = object : Runnable {
                     override fun run() {
                         val currentText = search.text ?: return
@@ -1315,6 +1349,7 @@ class MainActivity : Activity() {
                             return
                         }
                         autoLaunch = null
+                        recordTiming("Search result to auto-launch", autoLaunchStarted)
                         launch(candidate)
                     }
                 }
@@ -1724,6 +1759,11 @@ class MainActivity : Activity() {
         setting(content, getString(R.string.weather_credits)) {
             val language = if (resources.configuration.locales[0].language == "ru") "ru" else "en"
             open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aroum/irbit/blob/main/docs/$language/weather-sources.md")))
+        }
+        switchSetting(content, R.string.debug_performance, "debug_performance")
+        setting(content, getString(R.string.export_performance)) {
+            if (performanceTimings.isEmpty()) toast(R.string.performance_empty)
+            else pick(EXPORT_PERFORMANCE, "text/plain", "irbit-performance.txt")
         }
         setting(content, getString(R.string.crash_report_title)) { showCrashReport() }
     }
@@ -2192,6 +2232,9 @@ class MainActivity : Activity() {
         val uri = data?.data ?: return
         val exportedTheme = palette.json.toString()
         val exportedNote = noteText
+        val exportedPerformance = if (request == EXPORT_PERFORMANCE) {
+            performanceTimings.joinToString(separator = "\n", postfix = "\n")
+        } else null
         val snapshot = preferences.all
         val accepted = worker.submit(PRIORITY_LOW) {
             try {
@@ -2200,6 +2243,12 @@ class MainActivity : Activity() {
                     IMPORT_THEME -> {
                         val imported = CustomTheme.parseAll(read(THEME_LIMIT * 2).decodeToString(throwOnInvalidSequence = true))
                         documentUi { previewThemes(imported) }
+                    }
+                    EXPORT_PERFORMANCE -> {
+                        checkNotNull(contentResolver.openOutputStream(uri)).use {
+                            it.write(checkNotNull(exportedPerformance).toByteArray())
+                        }
+                        documentUi { toast(R.string.file_saved) }
                     }
                     EXPORT_THEME -> {
                         checkNotNull(contentResolver.openOutputStream(uri)).use { it.write(exportedTheme.toByteArray()) }
@@ -2685,11 +2734,14 @@ class MainActivity : Activity() {
 
     private fun launch(app: LauncherActivityInfo) {
         try {
+            appLaunchStarted = timingStart()
             launcher.startMainActivity(app.componentName, app.user, null, null)
+            recordTiming("Android launch call", appLaunchStarted)
             preferences.edit().putInt("count:${key(app)}", (launches(app) + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).apply()
             drawerSnapshotDirty = true
             if (page != Page.HOME) show(Page.HOME)
         } catch (_: RuntimeException) {
+            appLaunchStarted = null
             Toast.makeText(this, R.string.unavailable, Toast.LENGTH_SHORT).show()
         }
     }
@@ -3147,6 +3199,8 @@ class MainActivity : Activity() {
         private const val IMPORT_FONT = 3
         private const val IMPORT_BACKUP = 4
         private const val EXPORT_BACKUP = 5
+        private const val EXPORT_PERFORMANCE = 6
+        private val performanceTimings = ArrayDeque<String>()
         private const val WindowInsetsControllerFlags =
             android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS

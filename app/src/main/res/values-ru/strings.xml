@@ -198,4 +198,7 @@
     <string name="background_busy">Лаунчер занят. Повторите попытку.</string>
     <string name="weather_credits">Источники погодных данных</string>
     <string name="gesture_selected">%1$s · %2$s</string>
+    <string name="debug_performance">Отладка</string>
+    <string name="export_performance">Экспорт замеров производительности</string>
+    <string name="performance_empty">Замеров производительности пока нет</string>
 </resources>

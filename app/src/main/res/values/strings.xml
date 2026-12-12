@@ -198,4 +198,7 @@
     <string name="background_busy">irbit is busy. Try again.</string>
     <string name="weather_credits">Weather data credits</string>
     <string name="gesture_selected">%1$s · %2$s</string>
+    <string name="debug_performance">Debugging</string>
+    <string name="export_performance">Export performance report</string>
+    <string name="performance_empty">No performance measurements yet</string>
 </resources>
