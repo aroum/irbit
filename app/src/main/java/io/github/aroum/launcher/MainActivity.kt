@@ -1288,15 +1288,29 @@ class MainActivity : Activity() {
             override fun afterTextChanged(text: Editable?) {
                 clearSearch.visibility = if (text.isNullOrEmpty()) View.GONE else View.VISIBLE
                 autoLaunch?.let(search::removeCallbacks)
+                autoLaunch = null
                 val candidate = matches.singleOrNull()?.first ?: return
                 val query = text?.toString()?.trim().orEmpty()
                 if (query.isEmpty() || !enabled("auto_launch")) return
-                autoLaunch = Runnable {
-                    if (page == Page.APPS && search.isAttachedToWindow && search.hasFocus() &&
-                        search.text.toString().trim() == query && matches.singleOrNull()?.first == candidate &&
-                        search.text?.let { android.view.inputmethod.BaseInputConnection.getComposingSpanStart(it) < 0 } == true
-                    ) launch(candidate)
-                }.also { search.postDelayed(it, 400) }
+                val launchWhenReady = object : Runnable {
+                    override fun run() {
+                        val currentText = search.text ?: return
+                        if (page != Page.APPS || !search.isAttachedToWindow || !search.hasFocus() ||
+                            !search.hasWindowFocus() || currentText.toString().trim() != query ||
+                            matches.singleOrNull()?.first != candidate
+                        ) return
+
+                        // An IME can commit its composing span without changing the text.
+                        if (android.view.inputmethod.BaseInputConnection.getComposingSpanStart(currentText) >= 0) {
+                            search.postDelayed(this, 50)
+                            return
+                        }
+                        autoLaunch = null
+                        launch(candidate)
+                    }
+                }
+                autoLaunch = launchWhenReady
+                search.postDelayed(launchWhenReady, 150)
             }
         })
         search.setOnEditorActionListener { _, action, event ->
