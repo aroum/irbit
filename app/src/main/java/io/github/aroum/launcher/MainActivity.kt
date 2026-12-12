@@ -452,7 +452,7 @@ class MainActivity : Activity() {
             Page.SETTINGS -> settings()
             Page.NOTE -> noteEditor()
         }
-        if (opening && page != Page.HOME && enabled("animations", true) &&
+        if (opening && page != Page.HOME && !showWallpaper && enabled("animations", true) &&
             android.animation.ValueAnimator.areAnimatorsEnabled()
         ) {
             animateOpening(page)
