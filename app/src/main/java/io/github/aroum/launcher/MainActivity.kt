@@ -552,6 +552,7 @@ class MainActivity : Activity() {
             }
             if (weatherCity != null) {
                 homeWeather = label(weatherText(), moduleSize("font_size_weather", 32)).apply {
+                    contentDescription = weatherText(useIcon = false)
                     minHeight = 0
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -1590,6 +1591,8 @@ class MainActivity : Activity() {
             R.string.weather_format_c_only,
             R.string.weather_format_f_desc,
             R.string.weather_format_f_only,
+            R.string.weather_format_c_icon,
+            R.string.weather_format_f_icon,
         )
         val currentWeatherFormat = preferences.getInt("weather_format", 0).coerceIn(weatherFormats.indices)
         setting(content, getString(R.string.weather_format_selected, getString(weatherFormats[currentWeatherFormat]))) {
@@ -3021,7 +3024,11 @@ class MainActivity : Activity() {
             return
         }
         val nextWeather = weatherText()
-        homeWeather?.let { if (it.text.toString() != nextWeather) it.text = nextWeather }
+        homeWeather?.let {
+            if (it.text.toString() != nextWeather) it.text = nextWeather
+            val description = weatherText(useIcon = false)
+            if (it.contentDescription != description) it.contentDescription = description
+        }
         val now = System.currentTimeMillis()
         val provider = weatherProvider
         val request = selected to provider
@@ -3057,7 +3064,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun weatherText(): String {
+    private fun weatherText(useIcon: Boolean = true): String {
         val report = cachedWeather?.takeIf { it.city == city && it.provider == weatherProvider } ?: return getString(R.string.weather_unavailable)
         val condition = when (report.code) {
             0, 1 -> R.string.weather_clear
@@ -3070,11 +3077,24 @@ class MainActivity : Activity() {
         }
         val celsius = kotlin.math.round(report.celsius).toInt()
         val fahrenheit = kotlin.math.round(report.celsius * 9.0 / 5.0 + 32.0).toInt()
-        val text = when (preferences.getInt("weather_format", 0)) {
+        val format = preferences.getInt("weather_format", 0)
+        val icon = if (useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
+            when (condition) {
+                R.string.weather_clear -> "\uE30D"
+                R.string.weather_clouds -> "\uE312"
+                R.string.weather_fog -> "\uE313"
+                R.string.weather_rain -> "\uE318"
+                R.string.weather_snow -> "\uE31A"
+                R.string.weather_thunder -> "\uE31D"
+                else -> null
+            }?.takeIf { android.graphics.Paint().apply { typeface = selectedTypeface }.hasGlyph(it) }
+        } else null
+        val description = icon ?: getString(condition)
+        val text = when (format) {
             1 -> getString(R.string.weather_current_short_c, celsius)
-            2 -> getString(R.string.weather_current_f, fahrenheit, getString(condition))
+            2, WEATHER_FORMAT_F_ICON -> getString(R.string.weather_current_f, fahrenheit, description)
             3 -> getString(R.string.weather_current_short_f, fahrenheit)
-            else -> getString(R.string.weather_current, celsius, getString(condition))
+            else -> getString(R.string.weather_current, celsius, description)
         }
         return if (System.currentTimeMillis() - report.fetched >= weatherInterval) {
             getString(R.string.weather_stale, text)

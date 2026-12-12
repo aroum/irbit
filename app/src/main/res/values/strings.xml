@@ -182,6 +182,8 @@
     <string name="weather_format_c_only">°C only</string>
     <string name="weather_format_f_desc">°F · Condition</string>
     <string name="weather_format_f_only">°F only</string>
+    <string name="weather_format_c_icon">°C · Nerd Font icon</string>
+    <string name="weather_format_f_icon">°F · Nerd Font icon</string>
     <string name="weather_current_f">%1$d°F · %2$s</string>
     <string name="weather_current_short_c">%1$d°C</string>
     <string name="weather_current_short_f">%1$d°F</string>

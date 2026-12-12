@@ -70,7 +70,7 @@ internal object Backup {
         "font_size_settings" to 12..28,
     )
     private val numbers = mapOf("note_lines" to 1..12, "max_pins" to 1..12, "pin_columns" to 1..4,
-        "alignment" to 0..2, "time_format" to 0..2, "date_format" to 0..4, "weather_format" to 0..3,
+        "alignment" to 0..2, "time_format" to 0..2, "date_format" to 0..4, "weather_format" to 0..WEATHER_FORMAT_F_ICON,
         "wallpaper_opacity" to 0..100, "weather_minutes" to WEATHER_MINUTES_RANGE,
         "weather_provider" to WeatherProvider.entries.indices,
         "gesture_hold" to 0..4, "gesture_up" to 0..5, "gesture_down" to 0..5,

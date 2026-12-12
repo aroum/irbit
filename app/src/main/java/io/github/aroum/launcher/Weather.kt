@@ -7,6 +7,8 @@ import java.net.URLEncoder
 import java.time.ZoneId
 
 internal const val DEFAULT_WEATHER_MINUTES = 30
+internal const val WEATHER_FORMAT_C_ICON = 4
+internal const val WEATHER_FORMAT_F_ICON = 5
 internal val WEATHER_MINUTES_RANGE = 30..180
 
 internal enum class WeatherProvider(val label: String) {
