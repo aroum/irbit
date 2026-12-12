@@ -3011,7 +3011,7 @@ class MainActivity : Activity() {
         if (!weatherCacheLoaded) {
             weatherLoading = true
             weatherWorker.execute {
-                val saved = weatherCache.getString("current", null)?.let {
+                val saved = weatherCache.getString("current_v2", null)?.let {
                     runCatching { CurrentWeather.read(JSONObject(it)) }.getOrNull()
                 }
                 documentUi {
@@ -3047,7 +3047,7 @@ class MainActivity : Activity() {
                 }
                 if (city == selected && weatherProvider == provider && latest != null) {
                     cachedWeather = latest
-                    weatherCache.edit().putString("current", latest.json().toString()).apply()
+                    weatherCache.edit().putString("current_v2", latest.json().toString()).apply()
                 }
                 updateWeather()
             }
@@ -3066,29 +3066,37 @@ class MainActivity : Activity() {
 
     private fun weatherText(useIcon: Boolean = true): String {
         val report = cachedWeather?.takeIf { it.city == city && it.provider == weatherProvider } ?: return getString(R.string.weather_unavailable)
-        val condition = when (report.code) {
-            0, 1 -> R.string.weather_clear
-            2, 3 -> R.string.weather_clouds
-            45, 48 -> R.string.weather_fog
-            51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> R.string.weather_rain
-            71, 73, 75, 77, 85, 86 -> R.string.weather_snow
-            95, 96, 99 -> R.string.weather_thunder
-            else -> R.string.weather_unknown
+        val (condition, glyph) = when (report.code) {
+            0, 1 -> R.string.weather_clear to "\uE30D"
+            2 -> R.string.weather_partly_cloudy to "\uE302"
+            3 -> R.string.weather_clouds to "\uE312"
+            45, 48 -> R.string.weather_fog to "\uE313"
+            51, 53, 55 -> R.string.weather_drizzle to "\uE31B"
+            56, 57 -> R.string.weather_freezing_drizzle to "\uE316"
+            61, 63, 65 -> R.string.weather_rain to "\uE318"
+            66, 67 -> R.string.weather_freezing_rain to "\uE316"
+            71, 73, 75, 77, 85, 86 -> R.string.weather_snow to "\uE31A"
+            80, 81, 82 -> R.string.weather_showers to "\uE319"
+            95, 97 -> R.string.weather_thunder to "\uE31D"
+            96, 99 -> R.string.weather_thunder_hail to "\uE31C"
+            WEATHER_SLEET -> R.string.weather_sleet to "\uE3AD"
+            WEATHER_SLEET_THUNDER -> R.string.weather_sleet_thunder to "\uE362"
+            WEATHER_ICE_PELLETS -> R.string.weather_ice_pellets to "\uE314"
+            WEATHER_HAZE -> R.string.weather_haze to "\uE3AE"
+            WEATHER_DUST -> R.string.weather_dust to "\uE35D"
+            WEATHER_SANDSTORM -> R.string.weather_sandstorm to "\uE37A"
+            WEATHER_SMOKE -> R.string.weather_smoke to "\uE35C"
+            WEATHER_SMOG -> R.string.weather_smog to "\uE36D"
+            WEATHER_BLOWING_SNOW -> R.string.weather_blowing_snow to "\uE35E"
+            else -> R.string.weather_unknown to null
         }
         val celsius = kotlin.math.round(report.celsius).toInt()
         val fahrenheit = kotlin.math.round(report.celsius * 9.0 / 5.0 + 32.0).toInt()
         val format = preferences.getInt("weather_format", 0)
-        val icon = if (useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
-            when (condition) {
-                R.string.weather_clear -> "\uE30D"
-                R.string.weather_clouds -> "\uE312"
-                R.string.weather_fog -> "\uE313"
-                R.string.weather_rain -> "\uE318"
-                R.string.weather_snow -> "\uE31A"
-                R.string.weather_thunder -> "\uE31D"
-                else -> null
-            }?.takeIf { android.graphics.Paint().apply { typeface = selectedTypeface }.hasGlyph(it) }
-        } else null
+        val icon = glyph?.takeIf {
+            useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON &&
+                android.graphics.Paint().apply { typeface = selectedTypeface }.hasGlyph(it)
+        }
         val description = icon ?: getString(condition)
         val text = when (format) {
             1 -> getString(R.string.weather_current_short_c, celsius)

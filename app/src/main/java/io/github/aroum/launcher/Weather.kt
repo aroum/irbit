@@ -11,6 +11,17 @@ internal const val WEATHER_FORMAT_C_ICON = 4
 internal const val WEATHER_FORMAT_F_ICON = 5
 internal val WEATHER_MINUTES_RANGE = 30..180
 
+// Codes outside the Open-Meteo range preserve conditions from the other providers.
+internal const val WEATHER_SLEET = 100
+internal const val WEATHER_SLEET_THUNDER = 101
+internal const val WEATHER_ICE_PELLETS = 102
+internal const val WEATHER_HAZE = 103
+internal const val WEATHER_DUST = 104
+internal const val WEATHER_SANDSTORM = 105
+internal const val WEATHER_SMOKE = 106
+internal const val WEATHER_SMOG = 107
+internal const val WEATHER_BLOWING_SNOW = 108
+
 internal enum class WeatherProvider(val label: String) {
     OPEN_METEO("Open-Meteo"),
     MET_NORWAY("MET Norway"),
@@ -111,23 +122,40 @@ internal object WeatherApi {
     private fun coordinate(value: Double) = String.format(java.util.Locale.ROOT, "%.4f", value)
 
     internal fun metCode(symbol: String): Int = when {
+        "sleet" in symbol && "thunder" in symbol -> WEATHER_SLEET_THUNDER
         "thunder" in symbol -> 95
-        "snow" in symbol || "sleet" in symbol -> 71
+        "sleet" in symbol -> WEATHER_SLEET
+        "snow" in symbol -> 71
+        "rainshowers" in symbol -> 80
         "rain" in symbol -> 61
         symbol.startsWith("fog") -> 45
-        symbol.startsWith("clearsky") || symbol.startsWith("fair") -> 0
-        symbol.startsWith("cloudy") || symbol.startsWith("partlycloudy") -> 3
+        symbol.startsWith("clearsky") -> 0
+        symbol.startsWith("fair") -> 1
+        symbol.startsWith("partlycloudy") -> 2
+        symbol.startsWith("cloudy") -> 3
         else -> -1
     }
 
     internal fun wttrCode(code: Int): Int = when (code) {
         113 -> 0
-        116, 119, 122 -> 3
+        116 -> 2
+        119, 122 -> 3
+        125 -> WEATHER_HAZE
+        128, 131, 134, 158, 161 -> WEATHER_DUST
+        137, 140 -> WEATHER_SANDSTORM
+        146, 149 -> WEATHER_SMOKE
+        152, 155 -> WEATHER_SMOG
         143, 248, 260 -> 45
         200, 386, 389, 392, 395 -> 95
-        179, 182, 185, 227, 230, 281, 284, 311, 314, 317, 320,
-        323, 326, 329, 332, 335, 338, 350, 362, 365, 368, 371, 374, 377 -> 71
-        176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359 -> 61
+        176, 353, 356, 359 -> 80
+        179, 323, 326, 329, 332, 335, 338, 368, 371 -> 71
+        182, 317, 320, 362, 365 -> WEATHER_SLEET
+        185, 281, 284 -> 56
+        227, 230 -> WEATHER_BLOWING_SNOW
+        263, 266 -> 51
+        293, 296, 299, 302, 305, 308 -> 61
+        311, 314 -> 66
+        350, 374, 377 -> WEATHER_ICE_PELLETS
         else -> -1
     }
 

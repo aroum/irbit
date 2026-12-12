@@ -31,5 +31,16 @@ class WeatherTest {
         assertEquals(61, WeatherApi.wttrCode(302))
         assertEquals(0, WeatherApi.metCode("clearsky_day"))
         assertEquals(61, WeatherApi.metCode("lightrain"))
+        assertEquals(2, WeatherApi.metCode("partlycloudy_night"))
+        assertEquals(80, WeatherApi.metCode("rainshowers_day"))
+        assertEquals(WEATHER_SLEET, WeatherApi.metCode("lightsleetshowers_night"))
+        assertEquals(WEATHER_SLEET_THUNDER, WeatherApi.metCode("lightssleetshowersandthunder_day"))
+        assertEquals(WEATHER_SLEET, WeatherApi.wttrCode(182))
+        assertEquals(56, WeatherApi.wttrCode(185))
+        assertEquals(66, WeatherApi.wttrCode(314))
+        assertEquals(WEATHER_ICE_PELLETS, WeatherApi.wttrCode(350))
+        assertEquals(WEATHER_SANDSTORM, WeatherApi.wttrCode(140))
+        assertEquals(71, WeatherApi.wttrCode(179))
+        assertEquals(-1, WeatherApi.wttrCode(999))
     }
 }
