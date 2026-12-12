@@ -32,7 +32,7 @@
     <string name="file_saved">Файл сохранён</string>
     <string name="theme_preview">Предпросмотр темы</string>
     <string name="font_custom">Импортированный шрифт</string>
-    <string name="weather_choose">Погода: выбрать город</string>
+    <string name="weather_choose">Погода: город или координаты</string>
     <string name="weather_city">Погода: %1$s</string>
     <string name="weather_remove">Удалить город</string>
     <string name="weather_short_query">Введите хотя бы два символа</string>
@@ -124,7 +124,7 @@
     <string name="calendar_section">Календарь</string>
     <string name="gestures_section">Жесты</string>
     <string name="navigate_back">Назад</string>
-    <string name="weather_city_hint">Название города</string>
+    <string name="weather_city_hint">Город или широта, долгота</string>
     <string name="weather_refresh_minutes">Интервал обновления (минуты)</string>
     <string name="calendar_today_empty">На сегодня больше нет событий</string>
     <string name="calendar_permission_needed">Разрешите доступ к календарю в настройках</string>
@@ -219,4 +219,5 @@
     <string name="debug_performance">Отладка</string>
     <string name="export_performance">Экспорт замеров производительности</string>
     <string name="performance_empty">Замеров производительности пока нет</string>
+    <string name="weather_coordinates_invalid">Введите широту (от −90 до 90) и долготу (от −180 до 180)</string>
 </resources>

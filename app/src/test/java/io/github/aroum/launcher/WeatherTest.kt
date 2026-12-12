@@ -1,6 +1,7 @@
 package io.github.aroum.launcher
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.DateTimeException
@@ -12,6 +13,23 @@ class WeatherTest {
         }
         assertThrows(DateTimeException::class.java) {
             City(1, "City", 55.75, 37.62, "Invalid/Zone")
+        }
+    }
+
+    @Test fun recognizesCoordinatePairsWithoutTreatingCityNamesAsCoordinates() {
+        val location = City(0, "55.7558, -37.6173", 55.7558, -37.6173, "UTC")
+        assertEquals(location, City.fromCoordinateQuery("55.7558, -37.6173"))
+        assertEquals(location, City.fromCoordinateQuery("55,7558; −37,6173"))
+        assertEquals(location, City.fromCoordinateQuery("55.7558 -37.6173"))
+        assertEquals(location, City.read(location.json()))
+        assertEquals("auto", location.forecastTimezone)
+        assertEquals("https://wttr.in/55.7558,-37.6173", WeatherProvider.WTTR.forecastUrl(location))
+        assertEquals("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=55.7558&lon=-37.6173",
+            WeatherProvider.MET_NORWAY.forecastUrl(location))
+        assertNull(City.fromCoordinateQuery("Paris, France"))
+        assertNull(City.fromCoordinateQuery("12345"))
+        for (invalid in listOf("91, 0", "0; -181", "55,37,10", "55,")) {
+            assertThrows(IllegalArgumentException::class.java) { City.fromCoordinateQuery(invalid) }
         }
     }
 

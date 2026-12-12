@@ -8,7 +8,7 @@
 
 ## Internet access
 
-irbit itself makes network requests only to fetch weather and search for a weather city. City search sends the text you entered and your language code to Open-Meteo. Forecast requests send the selected city's coordinates to its weather provider. Open-Meteo also receives the city's time zone. Providers can see the connection's IP address. irbit does not request device location permission. [Providers and terms](weather-sources.md)
+irbit itself makes network requests only to fetch weather and search for a weather city. City search sends the text you entered and your language code to Open-Meteo. Forecast requests send the selected or entered coordinates to the weather provider. For cities, Open-Meteo also receives the city’s time zone. Manually entered coordinates skip city search. Providers can see the connection's IP address. irbit does not request device location permission. [Providers and terms](weather-sources.md)
 
 The rest of the launcher works offline. When you tap an external link, Android opens it in the app you choose, such as a browser.
 

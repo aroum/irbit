@@ -32,7 +32,7 @@
     <string name="file_saved">File saved</string>
     <string name="theme_preview">Theme preview</string>
     <string name="font_custom">Imported font</string>
-    <string name="weather_choose">Weather: choose a city</string>
+    <string name="weather_choose">Weather: city or coordinates</string>
     <string name="weather_city">Weather: %1$s</string>
     <string name="weather_remove">Remove weather city</string>
     <string name="weather_short_query">Enter at least two characters</string>
@@ -124,7 +124,7 @@
     <string name="calendar_section">Calendar</string>
     <string name="gestures_section">Gestures</string>
     <string name="navigate_back">Back</string>
-    <string name="weather_city_hint">City name</string>
+    <string name="weather_city_hint">City or latitude, longitude</string>
     <string name="weather_refresh_minutes">Update interval (minutes)</string>
     <string name="calendar_today_empty">No upcoming events today</string>
     <string name="calendar_permission_needed">Allow calendar access in settings</string>
@@ -219,4 +219,5 @@
     <string name="debug_performance">Debugging</string>
     <string name="export_performance">Export performance report</string>
     <string name="performance_empty">No performance measurements yet</string>
+    <string name="weather_coordinates_invalid">Enter latitude (−90 to 90) and longitude (−180 to 180)</string>
 </resources>

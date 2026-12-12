@@ -30,8 +30,9 @@ internal enum class WeatherProvider(val label: String) {
 
     fun forecastUrl(city: City): String = when (this) {
         OPEN_METEO -> "https://open-meteo.com/en/docs?latitude=${city.latitude}&longitude=${city.longitude}" +
-            "&hourly=temperature_2m&timezone=${encode(city.timezone)}"
-        MET_NORWAY -> "https://www.yr.no/en/forecast/daily-table/2-${city.id}"
+            "&hourly=temperature_2m&timezone=${encode(city.forecastTimezone)}"
+        MET_NORWAY -> if (city.isCoordinate) metForecastUrl(city)
+        else "https://www.yr.no/en/forecast/daily-table/2-${city.id}"
         WTTR -> "https://wttr.in/${city.latitude},${city.longitude}"
     }
 }
@@ -44,15 +45,35 @@ internal data class City(
     val timezone: String,
 ) {
     init {
-        require(id > 0 && label.isNotBlank() && label.length <= 300)
+        require(id >= 0 && label.isNotBlank() && label.length <= 300)
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         ZoneId.of(timezone)
     }
+
+    val isCoordinate get() = id == 0L
+    val forecastTimezone get() = if (isCoordinate) "auto" else timezone
 
     fun json() = JSONObject().put("id", id).put("label", label)
         .put("latitude", latitude).put("longitude", longitude).put("timezone", timezone)
 
     companion object {
+        private val decimal = """[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)"""
+        private val dotDecimal = decimal.replace("[.,]", "[.]")
+        private val commaPair = Regex("""($dotDecimal)\s*,\s*($dotDecimal)""")
+        private val separatedPair = Regex("""($decimal)(?:\s*;\s*|\s+)($decimal)""")
+        private val coordinateCharacters = Regex("""[0-9+.,;\s-]+""")
+
+        fun fromCoordinateQuery(value: String): City? {
+            val query = value.trim().replace('−', '-').replace('\u00A0', ' ')
+            if (!coordinateCharacters.matches(query) || query.none { it == ',' || it == ';' || it.isWhitespace() }) {
+                return null
+            }
+            val pair = requireNotNull(commaPair.matchEntire(query) ?: separatedPair.matchEntire(query))
+            val latitude = pair.groupValues[1].replace(',', '.').toDouble()
+            val longitude = pair.groupValues[2].replace(',', '.').toDouble()
+            return City(0, "$latitude, $longitude", latitude, longitude, "UTC")
+        }
+
         fun read(json: JSONObject) = City(json.getLong("id"), json.getString("label"),
             json.getDouble("latitude"), json.getDouble("longitude"), json.getString("timezone"))
     }
@@ -98,7 +119,7 @@ internal object WeatherApi {
         val (temperature, code, isDay) = when (provider) {
             WeatherProvider.OPEN_METEO -> {
                 val data = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=temperature_2m,weather_code,is_day&timezone=${encode(city.timezone)}").getJSONObject("current")
+                    "&current=temperature_2m,weather_code,is_day&timezone=${encode(city.forecastTimezone)}").getJSONObject("current")
                 val day = when (data.optInt("is_day", -1)) {
                     1 -> true
                     0 -> false
@@ -107,7 +128,7 @@ internal object WeatherApi {
                 Triple(data.getDouble("temperature_2m"), data.getInt("weather_code"), day)
             }
             WeatherProvider.MET_NORWAY -> {
-                val data = get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$lat&lon=$lon")
+                val data = get(metForecastUrl(city))
                     .getJSONObject("properties").getJSONArray("timeseries").getJSONObject(0).getJSONObject("data")
                 val symbol = data.optJSONObject("next_1_hours") ?: data.optJSONObject("next_6_hours")
                 val symbolCode = symbol?.getJSONObject("summary")?.getString("symbol_code").orEmpty()
@@ -135,8 +156,6 @@ internal object WeatherApi {
         val code = data.get("weatherCode").toString().trim().toInt()
         return temp to wttrCode(code)
     }
-
-    private fun coordinate(value: Double) = String.format(java.util.Locale.ROOT, "%.4f", value)
 
     internal fun metCode(symbol: String): Int = when {
         "sleet" in symbol && "thunder" in symbol -> WEATHER_SLEET_THUNDER
@@ -215,5 +234,10 @@ internal fun weatherPhaseGlyphs(code: Int, isDay: Boolean?): List<String> {
         else -> emptyList()
     }
 }
+
+private fun coordinate(value: Double) = String.format(java.util.Locale.ROOT, "%.4f", value)
+
+private fun metForecastUrl(city: City) = "https://api.met.no/weatherapi/locationforecast/2.0/compact" +
+    "?lat=${coordinate(city.latitude)}&lon=${coordinate(city.longitude)}"
 
 private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())

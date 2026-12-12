@@ -10,7 +10,7 @@ irbit runs on Android 12 and later and follows Android's language setting. On fi
 
 You can hide the clock, date, weather, calendar, and note individually. Home screen settings control the time and date formats. Enable “Date and time in one cell” to put the date below the clock when both are visible. Tap the clock to open your clock app, or tap the date or a calendar entry to open the calendar. irbit reads the selected calendars with Android's permission and shows today's ongoing and upcoming events, with all-day events first.
 
-Choose the weather city manually. Pick °C or °F, decide whether to show the condition description, and set a refresh interval of 30–180 minutes. Older saved reports are marked as cached. Tap the weather to open the selected provider’s forecast for that city. [Weather sources and terms](weather-sources.md)
+Enter a city name or coordinates such as `55.7558, 37.6173` (latitude first). Separate the values with a comma, space, or semicolon. With decimal commas, use a semicolon, for example `55,7558; 37,6173`. A coordinate pair is saved directly. Pick °C or °F, decide whether to show the condition description, and set a refresh interval of 30–180 minutes. Older saved reports are marked as cached. Tap the weather to open the selected provider’s forecast for that city. [Weather sources and terms](weather-sources.md)
 
 Choose **°C · Nerd Font icon** or **°F · Nerd Font icon** to replace the condition text with an icon. If the active font lacks that glyph, irbit shows the condition in words. [Icon table](weather-sources.md#nerd-font-weather-icons)
 

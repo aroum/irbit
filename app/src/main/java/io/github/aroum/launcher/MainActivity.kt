@@ -2969,11 +2969,30 @@ class MainActivity : Activity() {
         view.visibility = View.VISIBLE
     }
 
+    private fun saveWeatherCity(selected: City) {
+        citySearchId++
+        queuedCitySearch?.let(weatherWorker::remove)
+        queuedCitySearch = null
+        preferences.edit().putString("weather_city", selected.json().toString()).apply()
+        lastAttempt = null
+        show(Page.HOME)
+    }
+
     private fun chooseCity() {
         input(R.string.weather_choose, "") { rawQuery ->
             val query = rawQuery.trim()
             if (query.length < 2) {
                 toast(R.string.weather_short_query)
+                return@input
+            }
+            val coordinates = try {
+                City.fromCoordinateQuery(query)
+            } catch (_: IllegalArgumentException) {
+                toast(R.string.weather_coordinates_invalid)
+                return@input
+            }
+            if (coordinates != null) {
+                saveWeatherCity(coordinates)
                 return@input
             }
             val searchId = ++citySearchId
@@ -2991,10 +3010,7 @@ class MainActivity : Activity() {
                         matches.isEmpty() -> toast(R.string.weather_no_matches)
                         else -> dialogBuilder().setTitle(R.string.weather_choose)
                             .paletteItems(matches.map { it.label }.toTypedArray()) { _, position ->
-                                val selected = matches[position]
-                                preferences.edit().putString("weather_city", selected.json().toString()).apply()
-                                lastAttempt = null
-                                show(Page.HOME)
+                                saveWeatherCity(matches[position])
                             }.show()
                     }
                 }
