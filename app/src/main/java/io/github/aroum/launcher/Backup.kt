@@ -11,6 +11,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 internal const val FONT_LIMIT = 6 * 1024 * 1024
+internal val MAX_PINS_RANGE = 1..24
+
 internal const val JSON_LIMIT = 256 * 1024
 internal const val THEME_LIMIT = 32 * 1024
 internal const val MAX_BACKUP_ENTRIES = 64
@@ -69,7 +71,7 @@ internal object Backup {
         "font_size_drawer" to 12..36,
         "font_size_settings" to 12..28,
     )
-    private val numbers = mapOf("note_lines" to 1..12, "max_pins" to 1..12, "pin_columns" to 1..4,
+    private val numbers = mapOf("note_lines" to 1..12, "max_pins" to MAX_PINS_RANGE, "pin_columns" to 1..4,
         "alignment" to 0..2, "time_format" to 0..2, "date_format" to 0..4, "weather_format" to 0..WEATHER_FORMAT_F_ICON,
         "wallpaper_opacity" to 0..100, "weather_minutes" to WEATHER_MINUTES_RANGE,
         "weather_provider" to WeatherProvider.entries.indices,
@@ -283,7 +285,7 @@ internal object Backup {
                     key == "pins" -> {
                         val value = apps.get(key) as String
                         val pins = value.split('|').filter(String::isNotEmpty)
-                        require(pins.size <= 12 && pins.distinct().size == pins.size && pins.all { it.length <= 512 && it !in hidden })
+                        require(pins.size <= MAX_PINS_RANGE.last && pins.distinct().size == pins.size && pins.all { it.length <= 512 && it !in hidden })
                         result[key] = value
                     }
                     key == "group_order" -> {

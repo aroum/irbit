@@ -3245,7 +3245,6 @@ class MainActivity : Activity() {
         private const val GESTURE_SPLIT_SHADE = 5
         private const val GESTURE_QUICK_SETTINGS = 6
         private const val DEFAULT_MAX_PINS = 5
-        private val MAX_PINS_RANGE = 1..12
         private const val CALENDAR_PERMISSION = 20
         private const val WEATHER_RETRY_MS = 60_000L
         private const val IMPORT_THEME = 1

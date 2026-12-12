@@ -145,7 +145,7 @@
     <string name="move_left">Move left</string>
     <string name="move_right">Move right</string>
     <string name="remove_from_group">Remove from group</string>
-    <string name="max_pins">Max pinned apps (1–12)</string>
+    <string name="max_pins">Max pinned apps (1–24)</string>
     <string name="appearance_theme">Theme</string>
     <string name="appearance_text">Font &amp; text</string>
     <string name="appearance_screen">Screen &amp; wallpaper</string>

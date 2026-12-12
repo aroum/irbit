@@ -64,6 +64,15 @@ class BackupTest {
         assertEquals(listOf("Work|Personal"), decodeGroupOrder("Work|Personal", setOf("Work|Personal")))
     }
 
+    @Test fun roundTripsTwentyFourPinnedApps() {
+        val pins = (1..24).joinToString("|") { "example.app$it/.Main" }
+        val bytes = ByteArrayOutputStream()
+        Backup.write(bytes, mapOf("max_pins" to 24, "pins" to pins), "")
+        val restored = Backup.read(bytes.toByteArray().inputStream())
+        assertEquals(24, restored["max_pins"])
+        assertEquals(pins, restored["pins"])
+    }
+
     @Test fun restoresSplitShadeOnlyForVerticalSwipes() {
         val vertical = ByteArrayOutputStream()
         Backup.write(vertical, mapOf("gesture_up" to 5, "gesture_down" to 5), "")

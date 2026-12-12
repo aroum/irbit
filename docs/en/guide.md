@@ -14,7 +14,7 @@ Enter a city name or coordinates such as `55.7558, 37.6173` (latitude first). Se
 
 Choose **°C · Nerd Font icon** or **°F · Nerd Font icon** to replace the condition text with an icon. If the active font lacks that glyph, irbit shows the condition in words. [Icon table](weather-sources.md#nerd-font-weather-icons)
 
-Pin up to 12 apps and arrange them in one to four columns. Long-press a pinned app to open its menu.
+Pin up to 24 apps and arrange them in one to four columns. Long-press a pinned app to open its menu.
 
 ## Gestures and app drawer
 
