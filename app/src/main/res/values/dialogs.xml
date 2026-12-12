@@ -1,4 +1,8 @@
 <resources>
+    <style name="LauncherWindowTheme" parent="LauncherThemeDark">
+        <item name="android:windowBackground">#282828</item>
+    </style>
+
     <style name="LauncherThemeDark" parent="Theme.Material3Expressive.Dark.NoActionBar">
         <item name="colorPrimary">#83A598</item>
         <item name="colorOnPrimary">#282828</item>

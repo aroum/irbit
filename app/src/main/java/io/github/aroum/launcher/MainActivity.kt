@@ -143,6 +143,7 @@ class MainActivity : Activity() {
     private var date: TextView? = null
     private var homeNoteScroll: ScrollView? = null
     private var pinMoving = false
+    private var appliedWindowBackground: Int? = null
     private var downInNoteScroll = false
     private var downNoteScrollY = 0
     private var downX = 0f
@@ -411,19 +412,22 @@ class MainActivity : Activity() {
             cachedPaletteKey = nextKey
             drawerSnapshotDirty = true
         }
-        val wallpaper = enabled("wallpaper")
+        val background = palette.color("background")
+        val opacity = preferences.getInt("wallpaper_opacity", 75).coerceIn(0, 100) * 255 / 100
+        val showWallpaper = enabled("wallpaper") && opacity < 255
         val wallpaperFlag = android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER
-        if (wallpaper) window.addFlags(wallpaperFlag) else window.clearFlags(wallpaperFlag)
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        if (showWallpaper) window.addFlags(wallpaperFlag) else window.clearFlags(wallpaperFlag)
+        val windowColor = if (showWallpaper) (background and 0xffffff) or (opacity shl 24) else background
+        if (appliedWindowBackground != windowColor) {
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(windowColor))
+            appliedWindowBackground = windowColor
+        }
         @Suppress("DEPRECATION")
         if (android.os.Build.VERSION.SDK_INT < 35) window.navigationBarColor = material.surface
         WindowCompat.getInsetsController(window, screen).apply {
             isAppearanceLightStatusBars = !palette.dark
             isAppearanceLightNavigationBars = !palette.dark
         }
-        val background = palette.color("background")
-        val opacity = preferences.getInt("wallpaper_opacity", 75) * 255 / 100
-        screen.setBackgroundColor(if (wallpaper) (background and 0xffffff) or (opacity shl 24) else background)
         val hideStatus = android.view.WindowManager.LayoutParams.FLAG_FULLSCREEN
         if (destination == Page.HOME && !enabled("show_status", true)) window.addFlags(hideStatus)
         else window.clearFlags(hideStatus)
@@ -2657,7 +2661,7 @@ class MainActivity : Activity() {
             launcher.startMainActivity(app.componentName, app.user, null, null)
             preferences.edit().putInt("count:${key(app)}", (launches(app) + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).apply()
             drawerSnapshotDirty = true
-            show(Page.HOME)
+            if (page != Page.HOME) show(Page.HOME)
         } catch (_: RuntimeException) {
             Toast.makeText(this, R.string.unavailable, Toast.LENGTH_SHORT).show()
         }
