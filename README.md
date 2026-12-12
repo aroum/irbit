@@ -21,7 +21,7 @@ Install a signed APK from [GitHub Releases](https://github.com/aroum/irbit/relea
 - Swipe up to open the searchable app drawer and its groups. Long-press an app to pin, hide, rename, move it to a group, or open Android's uninstall prompt.
 - Swipe right to open the note editor. Changes are saved automatically.
 - Long-press an empty area on Home to open Settings. Gestures can be reassigned. Opening the notification shade requires enabling the accessibility service.
-- Weather settings let you choose a city, provider, and refresh interval. Calendar events require read permission and a calendar selection.
+- Weather settings accept a city name or coordinates (latitude first), for example `55.7558, 37.6173`. You can also choose a provider and refresh interval. Calendar events require read permission and a calendar selection.
 - Import a Nerd Font as TTF or OTF and select it in Appearance. Paste glyphs from that font into app names or notes to use them as text icons.
 - Appearance supports [JSON themes](docs/en/themes.md), automatic light and dark themes, and TTF/OTF fonts. [Backups](docs/en/backup.md) include your settings, note, themes, and fonts.
 

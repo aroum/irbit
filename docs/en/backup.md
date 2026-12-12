@@ -10,4 +10,4 @@ Archives capture group names and order, app aliases, and hidden and pinned apps.
 
 Restoring replaces local settings after validation and confirmation. Archives with unknown paths, duplicate entries, unsupported versions or exceeded size limits are rejected.
 
-Weather settings include the city, provider, display format and refresh interval. The weather cache is separate. Calendar selections are matched by calendar name, account type and account name. Calendar events, permissions and wallpaper are outside the archive.
+Weather settings include the selected city or manually entered coordinates, provider, display format and refresh interval. The weather cache is separate. Calendar selections are matched by calendar name, account type and account name. Calendar events, permissions and wallpaper are outside the archive.
