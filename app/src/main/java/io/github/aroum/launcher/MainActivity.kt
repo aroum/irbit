@@ -1543,6 +1543,13 @@ class MainActivity : Activity() {
         switchSetting(content, R.string.show_weather, "show_weather", true)
         setting(content, city?.let { getString(R.string.weather_city, it.label) }
             ?: getString(R.string.weather_choose)) { chooseCity() }
+        setting(content, getString(R.string.weather_provider_selected, weatherProvider.label)) {
+            chooseOne(R.string.weather_provider, WeatherProvider.entries.map { it.label }, weatherProvider.ordinal) { index ->
+                preferences.edit().putInt("weather_provider", index).apply()
+                lastAttempt = null
+                show(Page.SETTINGS)
+            }
+        }
         val weatherFormats = listOf(
             R.string.weather_format_c_desc,
             R.string.weather_format_c_only,
@@ -1557,27 +1564,6 @@ class MainActivity : Activity() {
             }
         }
         numericSetting(content, R.string.weather_refresh_minutes, "weather_minutes", DEFAULT_WEATHER_MINUTES, WEATHER_MINUTES_RANGE)
-        setting(content, getString(R.string.weather_provider_selected, weatherProvider.label)) {
-            chooseOne(R.string.weather_provider, WeatherProvider.entries.map { it.label }, weatherProvider.ordinal) { index ->
-                preferences.edit().putInt("weather_provider", index).apply()
-                lastAttempt = null
-                show(Page.SETTINGS)
-            }
-        }
-        setting(content, getString(R.string.weather_data_credit, weatherProvider.label)) {
-            open(Intent(Intent.ACTION_VIEW, Uri.parse(weatherProvider.sourceUrl)))
-        }
-        setting(content, getString(R.string.weather_geocoding_credit)) {
-            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.geonames.org/")))
-        }
-        setting(content, getString(R.string.weather_geocoding_api)) {
-            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://open-meteo.com/en/docs/geocoding-api")))
-        }
-        if (weatherProvider != WeatherProvider.WTTR) {
-            setting(content, getString(R.string.weather_data_license, weatherProvider.label)) {
-                open(Intent(Intent.ACTION_VIEW, Uri.parse("https://creativecommons.org/licenses/by/4.0/")))
-            }
-        }
     }
 
     private fun gesturesSettings(content: LinearLayout) {
@@ -1589,11 +1575,17 @@ class MainActivity : Activity() {
             R.string.gesture_action_note,
         )
         fun gestureRow(title: Int, key: String, defaultAction: Int, vertical: Boolean = false) {
-            val options = if (vertical) actions + R.string.gesture_action_split_shade else actions
-            val current = preferences.getInt(key, defaultAction).coerceIn(options.indices)
-            setting(content, getString(title, getString(options[current]))) {
-                chooseOne(title, options.map(::getString), current) { selected ->
-                    preferences.edit().putInt(key, selected).apply()
+            val optionIds = actions.indices.toMutableList().apply {
+                if (vertical) add(GESTURE_NOTIFICATIONS + 1, GESTURE_SPLIT_SHADE)
+            }
+            val labels = optionIds.map { id ->
+                getString(if (id == GESTURE_SPLIT_SHADE) R.string.gesture_action_split_shade else actions[id])
+            }
+            val current = optionIds.indexOf(preferences.getInt(key, defaultAction))
+                .takeIf { it >= 0 } ?: optionIds.indexOf(defaultAction)
+            setting(content, getString(R.string.gesture_selected, getString(title), labels[current])) {
+                chooseOne(title, labels, current) { selected ->
+                    preferences.edit().putInt(key, optionIds[selected]).apply()
                     show(Page.SETTINGS)
                 }
             }
@@ -1729,6 +1721,10 @@ class MainActivity : Activity() {
     private fun aboutSettings(content: LinearLayout) {
         content.addView(label(getString(R.string.about_details), 14))
         setting(content, getString(R.string.source_code)) { open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aroum/irbit"))) }
+        setting(content, getString(R.string.weather_credits)) {
+            val language = if (resources.configuration.locales[0].language == "ru") "ru" else "en"
+            open(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/aroum/irbit/blob/main/docs/$language/weather-sources.md")))
+        }
         setting(content, getString(R.string.crash_report_title)) { showCrashReport() }
     }
 

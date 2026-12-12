@@ -9,10 +9,10 @@ import java.time.ZoneId
 internal const val DEFAULT_WEATHER_MINUTES = 30
 internal val WEATHER_MINUTES_RANGE = 30..180
 
-internal enum class WeatherProvider(val label: String, val sourceUrl: String) {
-    OPEN_METEO("Open-Meteo", "https://open-meteo.com/"),
-    MET_NORWAY("MET Norway", "https://api.met.no/weatherapi/locationforecast/2.0/documentation"),
-    WTTR("wttr.in", "https://wttr.in/:help");
+internal enum class WeatherProvider(val label: String) {
+    OPEN_METEO("Open-Meteo"),
+    MET_NORWAY("MET Norway"),
+    WTTR("wttr.in");
 
     fun forecastUrl(city: City): String = when (this) {
         OPEN_METEO -> "https://open-meteo.com/en/docs?latitude=${city.latitude}&longitude=${city.longitude}" +

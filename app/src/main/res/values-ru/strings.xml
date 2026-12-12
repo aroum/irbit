@@ -75,8 +75,8 @@
     <string name="show_note">Показывать заметку</string>
     <string name="note_lines">Строк заметки (1–12)</string>
     <string name="theme_delete">Удалить импортированную тему</string>
-    <string name="auto_day_theme">Тема для дня</string>
-    <string name="auto_night_theme">Тема для ночи</string>
+    <string name="auto_day_theme">Светлая тема</string>
+    <string name="auto_night_theme">Тёмная тема</string>
     <string name="default_theme">Встроенная</string>
     <string name="text_size">Размер текста (80–150%)</string>
     <string name="text_alignment">Выравнивание текста</string>
@@ -165,11 +165,11 @@
     <string name="date_calendar_section">Дата и календарь</string>
     <string name="show_date">Показывать дату</string>
     <string name="combine_date_time">Дата и время в одной ячейке</string>
-    <string name="gesture_hold">Удержание · %1$s</string>
-    <string name="gesture_up">Свайп вверх · %1$s</string>
-    <string name="gesture_down">Свайп вниз · %1$s</string>
-    <string name="gesture_left">Свайп влево · %1$s</string>
-    <string name="gesture_right">Свайп вправо · %1$s</string>
+    <string name="gesture_hold">Удержание</string>
+    <string name="gesture_up">Свайп вверх</string>
+    <string name="gesture_down">Свайп вниз</string>
+    <string name="gesture_left">Свайп влево</string>
+    <string name="gesture_right">Свайп вправо</string>
     <string name="gesture_action_none">Ничего</string>
     <string name="gesture_action_notifications">Панель уведомлений</string>
     <string name="gesture_action_split_shade">Уведомления / Быстрые настройки</string>
@@ -196,8 +196,6 @@
     <string name="hide_grouped_from_all">Скрывать приложения из папок в «Все»</string>
     <string name="show_group_in_all">Показывать папку в «Все»</string>
     <string name="background_busy">Лаунчер занят. Повторите попытку.</string>
-    <string name="weather_data_credit">Погодные данные: %1$s</string>
-    <string name="weather_geocoding_credit">Данные о городах: GeoNames</string>
-    <string name="weather_geocoding_api">Геокодирование через Open-Meteo</string>
-    <string name="weather_data_license">Данные %1$s · CC BY 4.0 · единицы и описания адаптированы</string>
+    <string name="weather_credits">Источники погодных данных</string>
+    <string name="gesture_selected">%1$s · %2$s</string>
 </resources>

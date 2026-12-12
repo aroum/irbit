@@ -75,8 +75,8 @@
     <string name="show_note">Show note</string>
     <string name="note_lines">Note lines (1–12)</string>
     <string name="theme_delete">Delete imported theme</string>
-    <string name="auto_day_theme">Theme for daytime</string>
-    <string name="auto_night_theme">Theme for nighttime</string>
+    <string name="auto_day_theme">Light theme</string>
+    <string name="auto_night_theme">Dark theme</string>
     <string name="default_theme">Built-in</string>
     <string name="text_size">Text size (80–150%)</string>
     <string name="text_alignment">Text alignment</string>
@@ -165,11 +165,11 @@
     <string name="date_calendar_section">Date &amp; calendar</string>
     <string name="show_date">Show date</string>
     <string name="combine_date_time">Date and time in one cell</string>
-    <string name="gesture_hold">Hold · %1$s</string>
-    <string name="gesture_up">Swipe up · %1$s</string>
-    <string name="gesture_down">Swipe down · %1$s</string>
-    <string name="gesture_left">Swipe left · %1$s</string>
-    <string name="gesture_right">Swipe right · %1$s</string>
+    <string name="gesture_hold">Hold</string>
+    <string name="gesture_up">Swipe up</string>
+    <string name="gesture_down">Swipe down</string>
+    <string name="gesture_left">Swipe left</string>
+    <string name="gesture_right">Swipe right</string>
     <string name="gesture_action_none">Nothing</string>
     <string name="gesture_action_notifications">Notification panel</string>
     <string name="gesture_action_split_shade">Notifications / Quick Settings</string>
@@ -196,8 +196,6 @@
     <string name="hide_grouped_from_all">Hide grouped apps from All</string>
     <string name="show_group_in_all">Show folder in All</string>
     <string name="background_busy">irbit is busy. Try again.</string>
-    <string name="weather_data_credit">Weather data by %1$s</string>
-    <string name="weather_geocoding_credit">City data by GeoNames</string>
-    <string name="weather_geocoding_api">Geocoding via Open-Meteo</string>
-    <string name="weather_data_license">%1$s data · CC BY 4.0 · units and descriptions adapted</string>
+    <string name="weather_credits">Weather data credits</string>
+    <string name="gesture_selected">%1$s · %2$s</string>
 </resources>
