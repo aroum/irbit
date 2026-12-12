@@ -12,7 +12,7 @@ You can hide the clock, date, weather, calendar, and note individually. Home scr
 
 Choose the weather city manually. Pick °C or °F, decide whether to show the condition description, and set a refresh interval of 30–180 minutes. Older saved reports are marked as cached. Tap the weather to open the selected provider’s forecast for that city. [Weather sources and terms](weather-sources.md)
 
-Choose **°C · Nerd Font icon** or **°F · Nerd Font icon** to replace the condition text with an icon. If the active font lacks that glyph, irbit shows the condition in words.
+Choose **°C · Nerd Font icon** or **°F · Nerd Font icon** to replace the condition text with an icon. If the active font lacks that glyph, irbit shows the condition in words. [Icon table](weather-sources.md#nerd-font-weather-icons)
 
 Pin up to 12 apps and arrange them in one to four columns. Long-press a pinned app to open its menu.
 
