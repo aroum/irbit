@@ -3011,7 +3011,7 @@ class MainActivity : Activity() {
         if (!weatherCacheLoaded) {
             weatherLoading = true
             weatherWorker.execute {
-                val saved = weatherCache.getString("current_v2", null)?.let {
+                val saved = weatherCache.getString("current_v3", null)?.let {
                     runCatching { CurrentWeather.read(JSONObject(it)) }.getOrNull()
                 }
                 documentUi {
@@ -3047,7 +3047,7 @@ class MainActivity : Activity() {
                 }
                 if (city == selected && weatherProvider == provider && latest != null) {
                     cachedWeather = latest
-                    weatherCache.edit().putString("current_v2", latest.json().toString()).apply()
+                    weatherCache.edit().putString("current_v3", latest.json().toString()).apply()
                 }
                 updateWeather()
             }
@@ -3080,7 +3080,8 @@ class MainActivity : Activity() {
             95, 97 -> R.string.weather_thunder to "\uE31D"
             96, 99 -> R.string.weather_thunder_hail to "\uE31C"
             WEATHER_SLEET -> R.string.weather_sleet to "\uE3AD"
-            WEATHER_SLEET_THUNDER -> R.string.weather_sleet_thunder to "\uE362"
+            WEATHER_SLEET_THUNDER -> R.string.weather_sleet_thunder to "\uE31D"
+            WEATHER_SNOW_THUNDER -> R.string.weather_snow_thunder to "\uE31D"
             WEATHER_ICE_PELLETS -> R.string.weather_ice_pellets to "\uE314"
             WEATHER_HAZE -> R.string.weather_haze to "\uE3AE"
             WEATHER_DUST -> R.string.weather_dust to "\uE35D"
@@ -3093,10 +3094,11 @@ class MainActivity : Activity() {
         val celsius = kotlin.math.round(report.celsius).toInt()
         val fahrenheit = kotlin.math.round(report.celsius * 9.0 / 5.0 + 32.0).toInt()
         val format = preferences.getInt("weather_format", 0)
-        val icon = glyph?.takeIf {
-            useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON &&
-                android.graphics.Paint().apply { typeface = selectedTypeface }.hasGlyph(it)
-        }
+        val icon = if (useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
+            val paint = android.graphics.Paint().apply { typeface = selectedTypeface }
+            weatherPhaseGlyph(report.code, report.isDay)?.takeIf(paint::hasGlyph)
+                ?: glyph?.takeIf(paint::hasGlyph)
+        } else null
         val description = icon ?: getString(condition)
         val text = when (format) {
             1 -> getString(R.string.weather_current_short_c, celsius)

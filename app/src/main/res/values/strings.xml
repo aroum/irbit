@@ -57,6 +57,7 @@
     <string name="weather_thunder_hail">Thunderstorms with hail</string>
     <string name="weather_sleet">Sleet</string>
     <string name="weather_sleet_thunder">Sleet with thunder</string>
+    <string name="weather_snow_thunder">Snow with thunder</string>
     <string name="weather_ice_pellets">Ice pellets</string>
     <string name="weather_haze">Haze</string>
     <string name="weather_dust">Dust</string>

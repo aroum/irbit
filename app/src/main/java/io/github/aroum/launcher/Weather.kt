@@ -21,6 +21,7 @@ internal const val WEATHER_SANDSTORM = 105
 internal const val WEATHER_SMOKE = 106
 internal const val WEATHER_SMOG = 107
 internal const val WEATHER_BLOWING_SNOW = 108
+internal const val WEATHER_SNOW_THUNDER = 109
 
 internal enum class WeatherProvider(val label: String) {
     OPEN_METEO("Open-Meteo"),
@@ -59,18 +60,20 @@ internal data class City(
 
 internal data class CurrentWeather(val city: City, val celsius: Double, val code: Int, val fetched: Long,
     val provider: WeatherProvider = WeatherProvider.OPEN_METEO,
+    val isDay: Boolean? = null,
 ) {
     init {
         require(celsius.isFinite() && fetched > 0)
     }
 
     fun json() = city.json().put("temperature_2m", celsius).put("weather_code", code).put("fetched", fetched)
-        .put("provider", provider.name)
+        .put("provider", provider.name).put("is_day", isDay)
 
     companion object {
         fun read(json: JSONObject) = CurrentWeather(City.read(json), json.getDouble("temperature_2m"),
             json.getInt("weather_code"), json.getLong("fetched"),
-            WeatherProvider.valueOf(json.optString("provider", WeatherProvider.OPEN_METEO.name)))
+            WeatherProvider.valueOf(json.optString("provider", WeatherProvider.OPEN_METEO.name)),
+            json.opt("is_day") as? Boolean)
     }
 }
 
@@ -92,22 +95,36 @@ internal object WeatherApi {
     fun current(city: City, provider: WeatherProvider): CurrentWeather {
         val lat = coordinate(city.latitude)
         val lon = coordinate(city.longitude)
-        val (temperature, code) = when (provider) {
+        val (temperature, code, isDay) = when (provider) {
             WeatherProvider.OPEN_METEO -> {
                 val data = get("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=temperature_2m,weather_code&timezone=${encode(city.timezone)}").getJSONObject("current")
-                data.getDouble("temperature_2m") to data.getInt("weather_code")
+                    "&current=temperature_2m,weather_code,is_day&timezone=${encode(city.timezone)}").getJSONObject("current")
+                val day = when (data.optInt("is_day", -1)) {
+                    1 -> true
+                    0 -> false
+                    else -> null
+                }
+                Triple(data.getDouble("temperature_2m"), data.getInt("weather_code"), day)
             }
             WeatherProvider.MET_NORWAY -> {
                 val data = get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$lat&lon=$lon")
                     .getJSONObject("properties").getJSONArray("timeseries").getJSONObject(0).getJSONObject("data")
                 val symbol = data.optJSONObject("next_1_hours") ?: data.optJSONObject("next_6_hours")
-                val code = metCode(symbol?.getJSONObject("summary")?.getString("symbol_code").orEmpty())
-                data.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature") to code
+                val symbolCode = symbol?.getJSONObject("summary")?.getString("symbol_code").orEmpty()
+                val day = when {
+                    symbolCode.endsWith("_day") -> true
+                    symbolCode.endsWith("_night") -> false
+                    else -> null
+                }
+                Triple(data.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature"),
+                    metCode(symbolCode), day)
             }
-            WeatherProvider.WTTR -> parseWttr(get("https://wttr.in/$lat,$lon?format=j1", timeoutMs = 12_000))
+            WeatherProvider.WTTR -> {
+                val (temp, condition) = parseWttr(get("https://wttr.in/$lat,$lon?format=j1", timeoutMs = 12_000))
+                Triple(temp, condition, null)
+            }
         }
-        return CurrentWeather(city, temperature, code, System.currentTimeMillis(), provider)
+        return CurrentWeather(city, temperature, code, System.currentTimeMillis(), provider, isDay)
     }
 
     internal fun parseWttr(root: JSONObject): Pair<Double, Int> {
@@ -123,6 +140,7 @@ internal object WeatherApi {
 
     internal fun metCode(symbol: String): Int = when {
         "sleet" in symbol && "thunder" in symbol -> WEATHER_SLEET_THUNDER
+        "snow" in symbol && "thunder" in symbol -> WEATHER_SNOW_THUNDER
         "thunder" in symbol -> 95
         "sleet" in symbol -> WEATHER_SLEET
         "snow" in symbol -> 71
@@ -146,7 +164,8 @@ internal object WeatherApi {
         146, 149 -> WEATHER_SMOKE
         152, 155 -> WEATHER_SMOG
         143, 248, 260 -> 45
-        200, 386, 389, 392, 395 -> 95
+        200, 386, 389 -> 95
+        392, 395 -> WEATHER_SNOW_THUNDER
         176, 353, 356, 359 -> 80
         179, 323, 326, 329, 332, 335, 338, 368, 371 -> 71
         182, 317, 320, 362, 365 -> WEATHER_SLEET
@@ -172,6 +191,25 @@ internal object WeatherApi {
         } finally {
             connection.disconnect()
         }
+    }
+}
+
+internal fun weatherPhaseGlyph(code: Int, isDay: Boolean?): String? {
+    if (isDay == null) return null
+    return when (code) {
+        0, 1 -> if (isDay) "\uE30D" else "\uE32B"
+        2 -> if (isDay) "\uE302" else "\uE37E"
+        45, 48 -> if (isDay) "\uE303" else "\uE346"
+        56, 57, 66, 67 -> if (isDay) "\uE306" else "\uE323"
+        61, 63, 65 -> if (isDay) "\uE308" else "\uE325"
+        71, 73, 75, 77, 85, 86 -> if (isDay) "\uE30A" else "\uE327"
+        80, 81, 82 -> if (isDay) "\uE309" else "\uE326"
+        95, 97 -> if (isDay) "\uE30F" else "\uE32A"
+        96, 99 -> if (isDay) "\uE30E" else "\uE329"
+        WEATHER_SLEET -> if (isDay) "\uE3AA" else "\uE3AC"
+        WEATHER_SLEET_THUNDER -> if (isDay) "\uE362" else "\uE364"
+        WEATHER_SNOW_THUNDER -> if (isDay) "\uE365" else "\uE367"
+        else -> null
     }
 }
 

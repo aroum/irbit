@@ -57,6 +57,7 @@
     <string name="weather_thunder_hail">Гроза с градом</string>
     <string name="weather_sleet">Мокрый снег</string>
     <string name="weather_sleet_thunder">Мокрый снег с грозой</string>
+    <string name="weather_snow_thunder">Гроза со снегом</string>
     <string name="weather_ice_pellets">Ледяная крупа</string>
     <string name="weather_haze">Дымка</string>
     <string name="weather_dust">Пыль</string>

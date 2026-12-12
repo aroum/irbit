@@ -1,6 +1,7 @@
 package io.github.aroum.launcher
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.DateTimeException
@@ -22,6 +23,19 @@ class WeatherTest {
             "&hourly=temperature_2m&timezone=Europe%2FParis", WeatherProvider.OPEN_METEO.forecastUrl(city))
         assertEquals("https://www.yr.no/en/forecast/daily-table/2-2988507", WeatherProvider.MET_NORWAY.forecastUrl(city))
         assertEquals("https://wttr.in/48.8566,2.3522", WeatherProvider.WTTR.forecastUrl(city))
+    }
+
+    @Test fun preservesSnowThunderstormAndSelectsDayAndNightGlyphs() {
+        assertEquals(WEATHER_SNOW_THUNDER, WeatherApi.metCode("lightssnowshowersandthunder_day"))
+        assertEquals(WEATHER_SNOW_THUNDER, WeatherApi.wttrCode(395))
+        assertEquals("\uE30F", weatherPhaseGlyph(95, true))
+        assertEquals("\uE32A", weatherPhaseGlyph(95, false))
+        assertEquals("\uE365", weatherPhaseGlyph(WEATHER_SNOW_THUNDER, true))
+        assertEquals("\uE367", weatherPhaseGlyph(WEATHER_SNOW_THUNDER, false))
+        assertNull(weatherPhaseGlyph(WEATHER_SNOW_THUNDER, null))
+        val city = City(1, "City", 55.75, 37.62, "Europe/Moscow")
+        val weather = CurrentWeather(city, -2.0, WEATHER_SNOW_THUNDER, 1, isDay = false)
+        assertEquals(weather, CurrentWeather.read(weather.json()))
     }
 
     @Test fun mapsWttrAndMetConditionCodes() {
