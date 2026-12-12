@@ -3115,11 +3115,19 @@ class MainActivity : Activity() {
             weatherPhaseGlyphs(report.code, report.isDay).firstOrNull(paint::hasGlyph)
                 ?: glyph?.takeIf(paint::hasGlyph)
         } else null
-        val description = icon ?: getString(condition)
-        val text = when (format) {
-            1 -> getString(R.string.weather_current_short_c, celsius)
-            2, WEATHER_FORMAT_F_ICON -> getString(R.string.weather_current_f, fahrenheit, description)
-            3 -> getString(R.string.weather_current_short_f, fahrenheit)
+        val description = getString(condition)
+        val text = when {
+            icon != null -> {
+                val temperature = if (format == WEATHER_FORMAT_F_ICON) {
+                    getString(R.string.weather_current_short_f, fahrenheit)
+                } else {
+                    getString(R.string.weather_current_short_c, celsius)
+                }
+                "$temperature $icon"
+            }
+            format == 1 -> getString(R.string.weather_current_short_c, celsius)
+            format == 2 || format == WEATHER_FORMAT_F_ICON -> getString(R.string.weather_current_f, fahrenheit, description)
+            format == 3 -> getString(R.string.weather_current_short_f, fahrenheit)
             else -> getString(R.string.weather_current, celsius, description)
         }
         return if (System.currentTimeMillis() - report.fetched >= weatherInterval) {
