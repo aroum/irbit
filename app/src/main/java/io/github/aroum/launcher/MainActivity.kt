@@ -492,16 +492,25 @@ class MainActivity : Activity() {
         }
         val showClock = enabled("show_clock", true)
         val showDate = enabled("show_date", true)
-        val showWeather = city != null && enabled("show_weather", true)
+        val weatherCity = city?.takeIf { enabled("show_weather", true) }
+        val showWeather = weatherCity != null
+        val combineDateTime = showClock && showDate && enabled("combine_date_time")
         if (showClock || showWeather) {
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            if (showClock) {
+            if (combineDateTime) {
+                val dateTime = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(clock, LinearLayout.LayoutParams(-1, -2))
+                    addView(date, LinearLayout.LayoutParams(-1, -2))
+                }
+                headerRow.addView(dateTime, LinearLayout.LayoutParams(0, -2, 1f))
+            } else if (showClock) {
                 headerRow.addView(clock, LinearLayout.LayoutParams(-2, -2))
             }
-            if (showWeather) {
+            if (weatherCity != null) {
                 homeWeather = label(weatherText(), moduleSize("font_size_weather", 32)).apply {
                     minHeight = 0
                     maxLines = 2
@@ -510,7 +519,9 @@ class MainActivity : Activity() {
                         gravity = Gravity.END or Gravity.CENTER_VERTICAL
                         setPadding(dp(12), 0, 0, 0)
                     }
-                    setOnClickListener { openSection(Section.HOME) }
+                    setOnClickListener {
+                        open(Intent(Intent.ACTION_VIEW, Uri.parse(weatherProvider.forecastUrl(weatherCity))))
+                    }
                 }
                 headerRow.addView(
                     homeWeather,
@@ -519,17 +530,9 @@ class MainActivity : Activity() {
                 updateWeather()
             }
             screen.addView(headerRow)
-            if (showWeather) {
-                val provider = weatherProvider
-                screen.addView(label(getString(R.string.weather_data_credit, provider.label), 12).apply {
-                    gravity = if (showClock) Gravity.END or Gravity.CENTER_VERTICAL else Gravity.CENTER_VERTICAL
-                    setTextColor(material.onSurfaceVariant)
-                    setOnClickListener { open(Intent(Intent.ACTION_VIEW, Uri.parse(provider.sourceUrl))) }
-                })
-            }
             divider(screen)
         }
-        if (showDate) {
+        if (showDate && !combineDateTime) {
             screen.addView(date)
         }
         updateClock()
@@ -1490,6 +1493,7 @@ class MainActivity : Activity() {
 
     private fun dateCalendarSettings(content: LinearLayout) {
         switchSetting(content, R.string.show_date, "show_date", true)
+        switchSetting(content, R.string.combine_date_time, "combine_date_time")
         val dateFormats = listOf(R.string.date_format_system, R.string.date_format_full,
             R.string.date_format_short, R.string.date_format_numeric, R.string.date_format_iso)
         val currentDateFormat = preferences.getInt("date_format", 0).coerceIn(dateFormats.indices)
@@ -1536,6 +1540,9 @@ class MainActivity : Activity() {
                 lastAttempt = null
                 show(Page.SETTINGS)
             }
+        }
+        setting(content, getString(R.string.weather_data_credit, weatherProvider.label)) {
+            open(Intent(Intent.ACTION_VIEW, Uri.parse(weatherProvider.sourceUrl)))
         }
         setting(content, getString(R.string.weather_geocoding_credit)) {
             open(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.geonames.org/")))

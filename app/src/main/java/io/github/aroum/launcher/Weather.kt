@@ -12,7 +12,14 @@ internal val WEATHER_MINUTES_RANGE = 30..180
 internal enum class WeatherProvider(val label: String, val sourceUrl: String) {
     OPEN_METEO("Open-Meteo", "https://open-meteo.com/"),
     MET_NORWAY("MET Norway", "https://api.met.no/weatherapi/locationforecast/2.0/documentation"),
-    WTTR("wttr.in", "https://wttr.in/:help"),
+    WTTR("wttr.in", "https://wttr.in/:help");
+
+    fun forecastUrl(city: City): String = when (this) {
+        OPEN_METEO -> "https://open-meteo.com/en/docs?latitude=${city.latitude}&longitude=${city.longitude}" +
+            "&hourly=temperature_2m&timezone=${encode(city.timezone)}"
+        MET_NORWAY -> "https://www.yr.no/en/forecast/daily-table/2-${city.id}"
+        WTTR -> "https://wttr.in/${city.latitude},${city.longitude}"
+    }
 }
 
 internal data class City(
@@ -122,8 +129,6 @@ internal object WeatherApi {
         else -> -1
     }
 
-    private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())
-
     private fun get(address: String, timeoutMs: Int = 5000): JSONObject {
         val connection = URI(address).toURL().openConnection() as HttpURLConnection
         return try {
@@ -139,3 +144,5 @@ internal object WeatherApi {
         }
     }
 }
+
+private fun encode(value: String) = URLEncoder.encode(value, Charsets.UTF_8.name())

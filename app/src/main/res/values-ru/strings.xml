@@ -164,6 +164,7 @@
     <string name="time_section">Время</string>
     <string name="date_calendar_section">Дата и календарь</string>
     <string name="show_date">Показывать дату</string>
+    <string name="combine_date_time">Дата и время в одной ячейке</string>
     <string name="gesture_hold">Удержание · %1$s</string>
     <string name="gesture_up">Свайп вверх · %1$s</string>
     <string name="gesture_down">Свайп вниз · %1$s</string>

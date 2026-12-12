@@ -164,6 +164,7 @@
     <string name="time_section">Time</string>
     <string name="date_calendar_section">Date &amp; calendar</string>
     <string name="show_date">Show date</string>
+    <string name="combine_date_time">Date and time in one cell</string>
     <string name="gesture_hold">Hold · %1$s</string>
     <string name="gesture_up">Swipe up · %1$s</string>
     <string name="gesture_down">Swipe down · %1$s</string>
