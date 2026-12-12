@@ -172,6 +172,7 @@
     <string name="gesture_right">Swipe right · %1$s</string>
     <string name="gesture_action_none">Nothing</string>
     <string name="gesture_action_notifications">Notification panel</string>
+    <string name="gesture_action_split_shade">Split shade swipe</string>
     <string name="gesture_action_settings">Settings</string>
     <string name="gesture_action_apps">App drawer</string>
     <string name="gesture_action_note">Note editor</string>
@@ -199,5 +200,4 @@
     <string name="weather_geocoding_credit">City data by GeoNames</string>
     <string name="weather_geocoding_api">Geocoding via Open-Meteo</string>
     <string name="weather_data_license">%1$s data · CC BY 4.0 · units and descriptions adapted</string>
-    <string name="split_shade_swipe">Split top swipe: notifications / quick settings</string>
 </resources>

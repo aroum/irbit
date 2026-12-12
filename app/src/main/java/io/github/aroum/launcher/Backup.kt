@@ -57,7 +57,7 @@ internal fun decodeGroupOrder(value: String, groups: Set<String>): List<String> 
 internal object Backup {
     private val switches = setOf("show_clock", "show_date", "combine_date_time", "show_weather", "show_calendar", "show_note",
         "app_icons", "sort_frequency", "auto_launch", "hide_grouped_from_all", "show_group_in_all",
-        "wallpaper", "show_status", "animations", "split_shade_swipe")
+        "wallpaper", "show_status", "animations")
     private val fontSizes = mapOf(
         "font_size_clock" to 16..64,
         "font_size_weather" to 12..64,
@@ -73,7 +73,7 @@ internal object Backup {
         "alignment" to 0..2, "time_format" to 0..2, "date_format" to 0..4, "weather_format" to 0..3,
         "wallpaper_opacity" to 0..100, "weather_minutes" to WEATHER_MINUTES_RANGE,
         "weather_provider" to WeatherProvider.entries.indices,
-        "gesture_hold" to 0..4, "gesture_up" to 0..4, "gesture_down" to 0..4,
+        "gesture_hold" to 0..4, "gesture_up" to 0..5, "gesture_down" to 0..5,
         "gesture_left" to 0..4, "gesture_right" to 0..4) + fontSizes
     private val stringSettings = listOf("left_app", "clock_target", "calendar_target", "all_label",
         "theme_id", "auto_day_id", "auto_night_id", "font_id")

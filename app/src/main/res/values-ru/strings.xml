@@ -172,6 +172,7 @@
     <string name="gesture_right">Свайп вправо · %1$s</string>
     <string name="gesture_action_none">Ничего</string>
     <string name="gesture_action_notifications">Панель уведомлений</string>
+    <string name="gesture_action_split_shade">Раздельный свайп для шторки</string>
     <string name="gesture_action_settings">Настройки</string>
     <string name="gesture_action_apps">Меню приложений</string>
     <string name="gesture_action_note">Редактор заметок</string>
@@ -199,5 +200,4 @@
     <string name="weather_geocoding_credit">Данные о городах: GeoNames</string>
     <string name="weather_geocoding_api">Геокодирование через Open-Meteo</string>
     <string name="weather_data_license">Данные %1$s · CC BY 4.0 · единицы и описания адаптированы</string>
-    <string name="split_shade_swipe">Верхний свайп: уведомления слева, быстрые настройки справа</string>
 </resources>

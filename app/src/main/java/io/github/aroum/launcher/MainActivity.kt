@@ -364,8 +364,8 @@ class MainActivity : Activity() {
                         (dy > 0 && scroll.canScrollVertically(-1))
                     )
                 val action = when {
-                    -dy > dp(64) && -dy > kotlin.math.abs(dx) && !noteScrolled -> preferences.getInt("gesture_up", GESTURE_APPS)
-                    dy > dp(64) && dy > kotlin.math.abs(dx) && !noteScrolled -> downwardGesture()
+                    -dy > dp(64) && -dy > kotlin.math.abs(dx) && !noteScrolled -> verticalSwipeAction("gesture_up", GESTURE_APPS)
+                    dy > dp(64) && dy > kotlin.math.abs(dx) && !noteScrolled -> verticalSwipeAction("gesture_down", GESTURE_NOTIFICATIONS)
                     dx > dp(64) && dx > kotlin.math.abs(dy) && downX > dp(24) -> preferences.getInt("gesture_right", GESTURE_NOTE)
                     -dx > dp(64) && -dx > kotlin.math.abs(dy) && downX < screen.width - dp(24) -> preferences.getInt("gesture_left", GESTURE_NONE)
                     else -> null
@@ -383,11 +383,13 @@ class MainActivity : Activity() {
         return super.dispatchTouchEvent(event)
     }
 
-    private fun downwardGesture(): Int {
-        if (enabled("split_shade_swipe") && downY <= screen.paddingTop + dp(128)) {
-            return if (downX < screen.width / 2f) GESTURE_NOTIFICATIONS else GESTURE_QUICK_SETTINGS
+    private fun verticalSwipeAction(key: String, defaultAction: Int): Int {
+        val action = preferences.getInt(key, defaultAction)
+        return when {
+            action != GESTURE_SPLIT_SHADE -> action
+            downX < screen.width / 2f -> GESTURE_NOTIFICATIONS
+            else -> GESTURE_QUICK_SETTINGS
         }
-        return preferences.getInt("gesture_down", GESTURE_NOTIFICATIONS)
     }
 
     private fun show(destination: Page) {
@@ -1586,21 +1588,21 @@ class MainActivity : Activity() {
             R.string.gesture_action_apps,
             R.string.gesture_action_note,
         )
-        fun gestureRow(title: Int, key: String, defaultAction: Int) {
-            val current = preferences.getInt(key, defaultAction).coerceIn(actions.indices)
-            setting(content, getString(title, getString(actions[current]))) {
-                chooseOne(title, actions.map(::getString), current) { selected ->
+        fun gestureRow(title: Int, key: String, defaultAction: Int, vertical: Boolean = false) {
+            val options = if (vertical) actions + R.string.gesture_action_split_shade else actions
+            val current = preferences.getInt(key, defaultAction).coerceIn(options.indices)
+            setting(content, getString(title, getString(options[current]))) {
+                chooseOne(title, options.map(::getString), current) { selected ->
                     preferences.edit().putInt(key, selected).apply()
                     show(Page.SETTINGS)
                 }
             }
         }
         gestureRow(R.string.gesture_hold, "gesture_hold", GESTURE_SETTINGS)
-        gestureRow(R.string.gesture_up, "gesture_up", GESTURE_APPS)
-        gestureRow(R.string.gesture_down, "gesture_down", GESTURE_NOTIFICATIONS)
+        gestureRow(R.string.gesture_up, "gesture_up", GESTURE_APPS, vertical = true)
+        gestureRow(R.string.gesture_down, "gesture_down", GESTURE_NOTIFICATIONS, vertical = true)
         gestureRow(R.string.gesture_left, "gesture_left", GESTURE_NONE)
         gestureRow(R.string.gesture_right, "gesture_right", GESTURE_NOTE)
-        switchSetting(content, R.string.split_shade_swipe, "split_shade_swipe")
         setting(content, getString(R.string.notifications_service)) { open(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     }
 
@@ -3138,7 +3140,8 @@ class MainActivity : Activity() {
         private const val GESTURE_SETTINGS = 2
         private const val GESTURE_APPS = 3
         private const val GESTURE_NOTE = 4
-        private const val GESTURE_QUICK_SETTINGS = 5
+        private const val GESTURE_SPLIT_SHADE = 5
+        private const val GESTURE_QUICK_SETTINGS = 6
         private const val DEFAULT_MAX_PINS = 5
         private val MAX_PINS_RANGE = 1..12
         private const val CALENDAR_PERMISSION = 20

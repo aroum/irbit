@@ -64,6 +64,20 @@ class BackupTest {
         assertEquals(listOf("Work|Personal"), decodeGroupOrder("Work|Personal", setOf("Work|Personal")))
     }
 
+    @Test fun restoresSplitShadeOnlyForVerticalSwipes() {
+        val vertical = ByteArrayOutputStream()
+        Backup.write(vertical, mapOf("gesture_up" to 5, "gesture_down" to 5), "")
+        val restored = Backup.read(vertical.toByteArray().inputStream())
+        assertEquals(5, restored["gesture_up"])
+        assertEquals(5, restored["gesture_down"])
+
+        val horizontal = ByteArrayOutputStream()
+        Backup.write(horizontal, mapOf("gesture_left" to 5), "")
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.read(horizontal.toByteArray().inputStream())
+        }
+    }
+
     @Test fun rejectsUnexpectedArchivePaths() {
         val bytes = ByteArrayOutputStream()
         ZipOutputStream(bytes).use { zip ->
