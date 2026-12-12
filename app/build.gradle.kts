@@ -17,8 +17,8 @@ android {
         minSdk = 31
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = providers.environmentVariable("IRBIT_VERSION_CODE").map(String::toInt).getOrElse(261211)
-        versionName = providers.environmentVariable("IRBIT_VERSION_NAME").getOrElse("26.12.11")
+        versionCode = providers.environmentVariable("IRBIT_VERSION_CODE").map(String::toInt).getOrElse(261212)
+        versionName = providers.environmentVariable("IRBIT_VERSION_NAME").getOrElse("26.12.12")
     }
 
     buildTypes {
