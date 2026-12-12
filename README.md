@@ -27,6 +27,6 @@ Install a signed APK from [GitHub Releases](https://github.com/aroum/irbit/relea
 
 ## Builds and licenses
 
-GitHub Actions builds and checks the APK. The Android workflow provides the `launcher-debug` artifact. Changes to `main` update the signed [Nightly prerelease](https://github.com/aroum/irbit/releases/tag/nightly), and a release tag publishes a stable build. See [verification and signing](docs/en/verification.md).
+GitHub Actions builds and checks the APK. The Android workflow checks pull requests and manual runs and provides the `launcher-debug` artifact. Changes to `main` update the signed [Nightly prerelease](https://github.com/aroum/irbit/releases/tag/nightly), and a release tag publishes a stable build. See [verification and signing](docs/en/verification.md).
 
 The original irbit code is licensed under [MIT](LICENSE). Third-party notices are in [NOTICE](NOTICE) and the `third-party-licenses.zip` archive published with the APK. See [weather attribution and service terms](docs/en/weather-sources.md).

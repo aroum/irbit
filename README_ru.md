@@ -27,6 +27,6 @@
 
 ## Сборка и лицензии
 
-GitHub Actions собирает и проверяет APK. Обычный workflow публикует артефакт `launcher-debug`, изменения в `main` обновляют подписанный [Nightly](https://github.com/aroum/irbit/releases/tag/nightly), а тег публикует стабильный релиз. Подробнее о [проверках и подписании](docs/ru/verification.md).
+GitHub Actions собирает и проверяет APK. Workflow Android проверяет pull request и ручные запуски и публикует артефакт `launcher-debug`. Изменения в `main` обновляют подписанный [Nightly](https://github.com/aroum/irbit/releases/tag/nightly), а тег публикует стабильный релиз. Подробнее о [проверках и подписании](docs/ru/verification.md).
 
 Собственный код irbit распространяется по [MIT](LICENSE). Уведомления о сторонних компонентах приведены в [NOTICE](NOTICE) и архиве `third-party-licenses.zip` рядом с APK. [Атрибуция и условия погодных сервисов](docs/ru/weather-sources.md) описаны отдельно.

@@ -1,7 +1,6 @@
 name: Android
 
 on:
-  push:
   pull_request:
   workflow_dispatch:
 
@@ -25,40 +24,6 @@ jobs:
       - name: Install Android SDK platform
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: ./gradlew test lintDebug assembleDebug assembleRelease :app:packageReleaseNotices
-      - name: Sign and verify APK
-        if: github.event_name != 'pull_request'
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          : "${RELEASE_KEYSTORE_BASE64:?Missing signing keystore}"
-          : "${RELEASE_STORE_PASSWORD:?Missing keystore password}"
-          : "${RELEASE_KEY_ALIAS:?Missing key alias}"
-          : "${RELEASE_KEY_PASSWORD:?Missing key password}"
-          umask 077
-          key="$(mktemp)"
-          trap 'rm -f "$key"' EXIT
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 \
-            app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$key" --ks-key-alias "$RELEASE_KEY_ALIAS" \
-            --ks-pass env:RELEASE_STORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD \
-            --out launcher.apk "$RUNNER_TEMP/aligned.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify launcher.apk
-          sha256sum launcher.apk > launcher.apk.sha256
-      - uses: actions/upload-artifact@v7
-        if: github.event_name != 'pull_request'
-        with:
-          name: launcher
-          path: |
-            launcher.apk
-            launcher.apk.sha256
-            app/build/distributions/third-party-licenses.zip
-          retention-days: 3
-          if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
           name: launcher-debug
