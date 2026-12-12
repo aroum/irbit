@@ -18,7 +18,7 @@ Pin up to 12 apps and arrange them in one to four columns. Long-press a pinned a
 
 By default, swipe up for the app drawer, swipe right for the note editor, and long-press an empty area for Settings. Swiping down opens the notification shade once you enable the accessibility service. You can reassign these gestures.
 
-Under **Settings → Gestures → Swipe up** or **Swipe down**, choose **Notification panel** to open notifications on either side. Choose **Split shade swipe** to open notifications when you start on the left half of Home and quick settings when you start on the right. Both actions require irbit’s accessibility service. Start inside the Home screen so Android does not handle the swipe as a system gesture.
+Under **Settings → Gestures → Swipe up** or **Swipe down**, choose **Notification panel** to open notifications on either side. Choose **Notifications / Quick Settings** to open notifications when you start on the left half of Home and quick settings when you start on the right. Both actions require irbit’s accessibility service. Start inside the Home screen so Android does not handle the swipe as a system gesture.
 
 Search runs locally against original names and app aliases. Sort alphabetically or by launch frequency in irbit. Long-press an app to pin, rename, hide or group it, or open Android's uninstall prompt. Restore hidden apps from **Settings → Apps → Hidden apps**. The drawer shows apps from the primary profile.
 

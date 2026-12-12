@@ -172,7 +172,7 @@
     <string name="gesture_right">Свайп вправо · %1$s</string>
     <string name="gesture_action_none">Ничего</string>
     <string name="gesture_action_notifications">Панель уведомлений</string>
-    <string name="gesture_action_split_shade">Раздельный свайп для шторки</string>
+    <string name="gesture_action_split_shade">Уведомления / Быстрые настройки</string>
     <string name="gesture_action_settings">Настройки</string>
     <string name="gesture_action_apps">Меню приложений</string>
     <string name="gesture_action_note">Редактор заметок</string>
