@@ -3096,7 +3096,7 @@ class MainActivity : Activity() {
         val format = preferences.getInt("weather_format", 0)
         val icon = if (useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
             val paint = android.graphics.Paint().apply { typeface = selectedTypeface }
-            weatherPhaseGlyph(report.code, report.isDay)?.takeIf(paint::hasGlyph)
+            weatherPhaseGlyphs(report.code, report.isDay).firstOrNull(paint::hasGlyph)
                 ?: glyph?.takeIf(paint::hasGlyph)
         } else null
         val description = icon ?: getString(condition)

@@ -194,22 +194,25 @@ internal object WeatherApi {
     }
 }
 
-internal fun weatherPhaseGlyph(code: Int, isDay: Boolean?): String? {
-    if (isDay == null) return null
+internal fun weatherPhaseGlyphs(code: Int, isDay: Boolean?): List<String> {
+    if (isDay == null) return emptyList()
     return when (code) {
-        0, 1 -> if (isDay) "\uE30D" else "\uE32B"
-        2 -> if (isDay) "\uE302" else "\uE37E"
-        45, 48 -> if (isDay) "\uE303" else "\uE346"
-        56, 57, 66, 67 -> if (isDay) "\uE306" else "\uE323"
-        61, 63, 65 -> if (isDay) "\uE308" else "\uE325"
-        71, 73, 75, 77, 85, 86 -> if (isDay) "\uE30A" else "\uE327"
-        80, 81, 82 -> if (isDay) "\uE309" else "\uE326"
-        95, 97 -> if (isDay) "\uE30F" else "\uE32A"
-        96, 99 -> if (isDay) "\uE30E" else "\uE329"
-        WEATHER_SLEET -> if (isDay) "\uE3AA" else "\uE3AC"
-        WEATHER_SLEET_THUNDER -> if (isDay) "\uE362" else "\uE364"
-        WEATHER_SNOW_THUNDER -> if (isDay) "\uE365" else "\uE367"
-        else -> null
+        0, 1 -> if (isDay) listOf("\uE30D") else listOf("\uE32B")
+        2 -> if (isDay) listOf("\uE302") else listOf("\uE379", "\uE37B")
+        45, 48 -> if (isDay) listOf("\uE303") else listOf("\uE346")
+        51, 53, 55 -> if (isDay) listOf("\uE30B") else listOf("\uE328", "\uE336")
+        56, 57, 66, 67 -> if (isDay) listOf("\uE306") else listOf("\uE323", "\uE331")
+        61, 63, 65 -> if (isDay) listOf("\uE308") else listOf("\uE325", "\uE333")
+        71, 73, 75, 77, 85, 86 -> if (isDay) listOf("\uE30A") else listOf("\uE327", "\uE335")
+        80, 81, 82 -> if (isDay) listOf("\uE309") else listOf("\uE326", "\uE334")
+        95, 97 -> if (isDay) listOf("\uE30F") else listOf("\uE32A", "\uE338")
+        96, 99 -> if (isDay) listOf("\uE30E") else listOf("\uE329", "\uE337")
+        WEATHER_SLEET -> if (isDay) listOf("\uE3AA") else listOf("\uE3AC", "\uE3AB")
+        WEATHER_SLEET_THUNDER -> if (isDay) listOf("\uE362") else listOf("\uE364", "\uE363")
+        WEATHER_SNOW_THUNDER -> if (isDay) listOf("\uE365") else listOf("\uE367", "\uE366")
+        WEATHER_ICE_PELLETS -> if (isDay) listOf("\uE304") else listOf("\uE321", "\uE32F")
+        WEATHER_BLOWING_SNOW -> if (isDay) listOf("\uE35F") else listOf("\uE361", "\uE360")
+        else -> emptyList()
     }
 }
 

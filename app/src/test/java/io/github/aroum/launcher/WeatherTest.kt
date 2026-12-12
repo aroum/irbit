@@ -1,7 +1,6 @@
 package io.github.aroum.launcher
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.DateTimeException
@@ -28,11 +27,13 @@ class WeatherTest {
     @Test fun preservesSnowThunderstormAndSelectsDayAndNightGlyphs() {
         assertEquals(WEATHER_SNOW_THUNDER, WeatherApi.metCode("lightssnowshowersandthunder_day"))
         assertEquals(WEATHER_SNOW_THUNDER, WeatherApi.wttrCode(395))
-        assertEquals("\uE30F", weatherPhaseGlyph(95, true))
-        assertEquals("\uE32A", weatherPhaseGlyph(95, false))
-        assertEquals("\uE365", weatherPhaseGlyph(WEATHER_SNOW_THUNDER, true))
-        assertEquals("\uE367", weatherPhaseGlyph(WEATHER_SNOW_THUNDER, false))
-        assertNull(weatherPhaseGlyph(WEATHER_SNOW_THUNDER, null))
+        assertEquals(listOf("\uE30F"), weatherPhaseGlyphs(95, true))
+        assertEquals(listOf("\uE32A", "\uE338"), weatherPhaseGlyphs(95, false))
+        assertEquals(listOf("\uE365"), weatherPhaseGlyphs(WEATHER_SNOW_THUNDER, true))
+        assertEquals(listOf("\uE367", "\uE366"), weatherPhaseGlyphs(WEATHER_SNOW_THUNDER, false))
+        assertEquals(emptyList<String>(), weatherPhaseGlyphs(WEATHER_SNOW_THUNDER, null))
+        assertEquals("\uE366",
+            weatherPhaseGlyphs(WEATHER_SNOW_THUNDER, false).firstOrNull { it == "\uE366" })
         val city = City(1, "City", 55.75, 37.62, "Europe/Moscow")
         val weather = CurrentWeather(city, -2.0, WEATHER_SNOW_THUNDER, 1, isDay = false)
         assertEquals(weather, CurrentWeather.read(weather.json()))
