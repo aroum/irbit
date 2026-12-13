@@ -2,6 +2,7 @@ package io.github.aroum.launcher
 
 import io.github.aroum.android.common.BackupStreams
 import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -78,6 +79,49 @@ class BackupTest {
         colors.put("bright_blue", "#A1b2C3ff")
         assertThrows(IllegalArgumentException::class.java) { CustomTheme.parse(theme.toString()) }
     }
+
+    @Test fun restoresV1BackupWithRoleThemeAndExistingSelection() {
+        val theme = oldNightTheme()
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            val entries = mapOf(
+                "manifest.json" to """{"version":1}""",
+                "settings.json" to """{"theme":3,"theme_id":"old-night:dark","font":"system"}""",
+                "apps.json" to "{}",
+                "themes/custom.json" to theme.toString(),
+            )
+            for ((name, contents) in entries) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(contents.toByteArray())
+                zip.closeEntry()
+            }
+        }
+
+        val restored = Backup.read(bytes.toByteArray().inputStream())
+        val saved = CustomTheme.parse(restored.getValue("custom_theme") as String)
+        assertEquals(restored["theme_id"], saved.storageKey)
+        assertEquals("#112233", saved.json.getJSONObject("colors").getString("accent"))
+        assertEquals("#445566", saved.json.getJSONObject("colors").getString("link"))
+    }
+
+    @Test fun importsOldThemeArrayAndExportsMixedDayNightPair() {
+        val oldNight = CustomTheme.parseAll(JSONArray().put(oldNightTheme()).toString()).single()
+        val day = CustomTheme.builtIn(dark = false)
+        val variants = CustomTheme.parseAll(CustomTheme.exportPair(oldNight, day).toString())
+        assertEquals(listOf(day.storageKey, oldNight.storageKey), variants.map { it.storageKey })
+        assertEquals("#445566", variants[1].json.getJSONObject("colors").getString("link"))
+    }
+
+    private fun oldNightTheme() = JSONObject("""
+        {
+          "schemaVersion": 1, "id": "old-night", "name": "Old night", "variant": "dark",
+          "colors": {
+            "background": "#282828", "surface": "#3c3836", "text": "#ebdbb2",
+            "secondaryText": "#a89984", "accent": "#112233", "error": "#fb4934",
+            "selection": "#504945", "divider": "#504945", "link": "#445566", "checkbox": "#b8bb26"
+          }
+        }
+    """.trimIndent())
 
     @Test fun roundTripsTwentyFourPinnedApps() {
         val pins = (1..24).joinToString("|") { "example.app$it/.Main" }
