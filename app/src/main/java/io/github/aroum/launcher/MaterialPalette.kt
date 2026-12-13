@@ -1,6 +1,7 @@
 package io.github.aroum.launcher
 
 import android.content.Context
+import io.github.aroum.android.common.ThemeColors
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -64,7 +65,9 @@ internal class MaterialPalette(private val source: CustomTheme) {
 
     private fun readable(foreground: Int, background: Int): Int {
         if (ColorUtils.calculateContrast(foreground, background) >= 4.5) return foreground
-        return listOf(onSurface, surface, surfaceContainer, source.color("secondaryText"), source.color("accent"))
-            .maxBy { ColorUtils.calculateContrast(it, background) }
+        return ThemeColors.mostContrasting(
+            { ColorUtils.calculateContrast(it, background) },
+            onSurface, surface, surfaceContainer, source.color("secondaryText"), source.color("accent"),
+        )
     }
 }

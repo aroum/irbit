@@ -1,13 +1,12 @@
 package io.github.aroum.launcher
 
 import android.util.Base64
-import io.github.aroum.android.common.BackupStreams
+import io.github.aroum.android.common.BackupArchive
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.ZipOutputStream
 
 internal const val FONT_LIMIT = 6 * 1024 * 1024
 internal val MAX_PINS_RANGE = 1..24
@@ -19,12 +18,6 @@ internal const val MAX_BACKUP_THEMES = 16
 internal const val MAX_BACKUP_FONTS = 16
 internal const val TOTAL_BACKUP_LIMIT = MAX_BACKUP_FONTS * FONT_LIMIT +
     (MAX_BACKUP_THEMES + 3) * THEME_LIMIT + 3 * JSON_LIMIT + NOTE_LIMIT + 1024
-
-internal fun InputStream.readBounded(limit: Int): ByteArray =
-    BackupStreams.readBounded(this, limit, "File exceeds size limit")
-
-private fun InputStream.copyBounded(output: OutputStream, limit: Int, remainingTotal: Long): Long =
-    BackupStreams.copyBounded(this, output, minOf(limit.toLong(), remainingTotal), "Archive exceeds size limit")
 
 internal fun decodeGroupOrder(value: String, groups: Set<String>): List<String> {
     if (value.startsWith("[")) {
@@ -79,17 +72,9 @@ internal object Backup {
             if (key == "pins" || key == "group_order" || key.startsWith("alias:") || key.startsWith("group:") || key.startsWith("count:")) apps.put(key, value)
             if (key == "groups" || key == "hidden") apps.put(key, JSONArray((value as Set<*>).toList()))
         }
-        ZipOutputStream(output).use { zip ->
-            var remaining = TOTAL_BACKUP_LIMIT.toLong()
-            val writtenEntries = mutableSetOf<String>()
-            fun validateEntry(name: String, size: Long) {
-                require(writtenEntries.add(name) && writtenEntries.size <= MAX_BACKUP_ENTRIES)
-                require(size <= limitFor(name) && size <= remaining)
-            }
+        BackupArchive.write(output, archiveLimits) { writer ->
             fun writeBytes(name: String, bytes: ByteArray) {
-                validateEntry(name, bytes.size.toLong())
-                BackupStreams.writeEntry(zip, name) { it.write(bytes) }
-                remaining -= bytes.size
+                writer.write(name, bytes.inputStream())
             }
             writeBytes("note.md", note.toByteArray())
             writeBytes("manifest.json", """{"version":1}""".toByteArray())
@@ -128,10 +113,7 @@ internal object Backup {
                         }
                         val ext = fontExtension(header)
                         val fileName = "fonts/user/$id.$ext"
-                        validateEntry(fileName, size)
-                        remaining -= BackupStreams.writeEntry(zip, fileName) { contents ->
-                            localFile.inputStream().use { it.copyBounded(contents, FONT_LIMIT, remaining) }
-                        }
+                        localFile.inputStream().use { writer.write(fileName, it) }
                         fontMeta.put(JSONObject().put("id", id).put("name", name).put("file", fileName))
                     } else if (item.has("data")) {
                         val bytes = Base64.decode(item.getString("data"), Base64.NO_WRAP)
@@ -157,28 +139,19 @@ internal object Backup {
         else -> error("Unknown backup entry")
     }
 
+    private val archiveLimits = BackupArchive.Limits(MAX_BACKUP_ENTRIES, TOTAL_BACKUP_LIMIT.toLong()) {
+        limitFor(it).toLong()
+    }
+
     fun read(input: InputStream, fontsDir: File? = null): Map<String, Any> {
         val entries = mutableMapOf<String, ByteArray>()
         val stagedFonts = mutableMapOf<String, File>()
         val tempFiles = mutableListOf<File>()
         if (fontsDir != null && !fontsDir.exists()) fontsDir.mkdirs()
         try {
-            val seen = mutableSetOf<String>()
-            var entryCount = 0
-            var totalBytes = 0L
             var themeCount = 0
             var fontCount = 0
-            BackupStreams.readZip(input) { entry, contents ->
-                entryCount++
-                require(entryCount <= MAX_BACKUP_ENTRIES) { "Too many backup entries" }
-                require(!entry.isDirectory && entry.name !in seen)
-                seen += entry.name
-                val limit = limitFor(entry.name)
-                if (entry.size > 0) {
-                    require(entry.size <= limit && totalBytes + entry.size <= TOTAL_BACKUP_LIMIT) {
-                        "Archive exceeds size limit"
-                    }
-                }
+            BackupArchive.read(input, archiveLimits) { entry, contents ->
                 if (entry.name.startsWith("themes/user/")) {
                     themeCount++
                     require(themeCount <= MAX_BACKUP_THEMES) { "Too many themes" }
@@ -190,23 +163,16 @@ internal object Backup {
                     fontCount++
                     require(fontCount <= MAX_BACKUP_FONTS) { "Too many fonts" }
                 }
-                val remaining = TOTAL_BACKUP_LIMIT - totalBytes
                 if (isFontEntry && fontsDir != null) {
                     val temp = File.createTempFile("font-", ".${entry.name.substringAfterLast('.')}", fontsDir)
                     tempFiles += temp
-                    val size = temp.outputStream().use { out ->
-                        contents.copyBounded(out, limit, remaining)
-                    }
-                    totalBytes += size
+                    temp.outputStream().use { contents.copyTo(it) }
                     val header = ByteArray(12)
                     temp.inputStream().use { require(it.read(header) == 12) }
                     require(entry.name.endsWith(".${fontExtension(header)}"))
                     stagedFonts[entry.name] = temp
                 } else {
-                    val maxRead = minOf(limit.toLong(), remaining).toInt()
-                    val bytes = contents.readBounded(maxRead)
-                    totalBytes += bytes.size
-                    entries[entry.name] = bytes
+                    entries[entry.name] = contents.readBytes()
                 }
             }
             fun json(name: String) = JSONObject(entries.getValue(name).decodeToString(throwOnInvalidSequence = true))

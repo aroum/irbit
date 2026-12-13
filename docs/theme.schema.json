@@ -1,17 +1,106 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Launcher theme v1",
   "type": "object",
-  "required": ["schemaVersion", "id", "name", "variant", "colors"],
   "properties": {
-    "schemaVersion": {"const": 1},
-    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
-    "name": {"type": "string", "minLength": 1, "maxLength": 80},
-    "variant": {"enum": ["light", "dark"]},
-    "colors": {
+    "name": {
+      "type": "string",
+      "maxLength": 80
+    },
+    "dark": {
+      "$ref": "#/$defs/palette"
+    },
+    "light": {
+      "$ref": "#/$defs/palette"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "dark"
+      ]
+    },
+    {
+      "required": [
+        "light"
+      ]
+    }
+  ],
+  "$defs": {
+    "palette": {
       "type": "object",
-      "required": ["background", "surface", "text", "secondaryText", "accent", "error", "selection", "divider", "link", "checkbox"],
-      "additionalProperties": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$"}
+      "required": [
+        "black",
+        "red",
+        "green",
+        "yellow",
+        "blue",
+        "magenta",
+        "cyan",
+        "white",
+        "bright_black",
+        "bright_red",
+        "bright_green",
+        "bright_yellow",
+        "bright_blue",
+        "bright_magenta",
+        "bright_cyan",
+        "bright_white"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "black": {
+          "$ref": "#/$defs/color"
+        },
+        "red": {
+          "$ref": "#/$defs/color"
+        },
+        "green": {
+          "$ref": "#/$defs/color"
+        },
+        "yellow": {
+          "$ref": "#/$defs/color"
+        },
+        "blue": {
+          "$ref": "#/$defs/color"
+        },
+        "magenta": {
+          "$ref": "#/$defs/color"
+        },
+        "cyan": {
+          "$ref": "#/$defs/color"
+        },
+        "white": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_black": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_red": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_green": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_yellow": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_blue": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_magenta": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_cyan": {
+          "$ref": "#/$defs/color"
+        },
+        "bright_white": {
+          "$ref": "#/$defs/color"
+        }
+      }
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
     }
   }
 }

@@ -1,5 +1,6 @@
 package io.github.aroum.launcher
 
+import io.github.aroum.android.common.BackupStreams
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URI
@@ -206,7 +207,7 @@ internal object WeatherApi {
             connection.readTimeout = timeoutMs
             connection.instanceFollowRedirects = false
             check(connection.responseCode == HttpURLConnection.HTTP_OK)
-            JSONObject(connection.inputStream.use { it.readBounded(JSON_LIMIT).decodeToString(throwOnInvalidSequence = true) })
+            JSONObject(connection.inputStream.use { BackupStreams.readBounded(it, JSON_LIMIT).decodeToString(throwOnInvalidSequence = true) })
         } finally {
             connection.disconnect()
         }

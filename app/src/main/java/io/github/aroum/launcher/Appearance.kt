@@ -3,96 +3,76 @@ package io.github.aroum.launcher
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import io.github.aroum.android.common.SfntFonts
 import io.github.aroum.android.common.ThemeColors
-import org.json.JSONArray
+import io.github.aroum.android.common.ThemeJson
 import org.json.JSONObject
-import org.json.JSONTokener
 import java.io.File
 import java.util.Locale
 
-internal class CustomTheme private constructor(val json: JSONObject) {
-    val id = json.getString("id")
+internal class CustomTheme private constructor(val json: JSONObject, val dark: Boolean) {
+    private val mode = if (dark) "dark" else "light"
     val name = json.getString("name")
-    val dark = json.getString("variant") == "dark"
-    val storageKey get() = "$id:${if (dark) "dark" else "light"}"
-    private val colorsJson = json.getJSONObject("colors")
-    private val colorCache = HashMap<String, Int>(12)
+    private val colors = json.getJSONObject(mode)
+    val id: String = java.util.UUID.nameUUIDFromBytes(
+        (listOf(mode, name) + ThemeColors.ANSI_SLOTS.map(colors::getString)).joinToString("\u0000").toByteArray(),
+    ).toString()
+    val storageKey get() = "$id:$mode"
+    private val colorCache = HashMap<String, Int>(10)
 
     fun color(role: String): Int = colorCache.getOrPut(role) {
-        Color.parseColor(colorsJson.getString(role))
+        Color.parseColor(colors.getString(roleSlots.getValue(role)))
     }
 
     companion object {
-        private val roles = listOf("background", "surface", "text", "secondaryText", "accent",
-            "error", "selection", "divider", "link", "checkbox")
-        private val idPattern = Regex("[a-z0-9][a-z0-9_-]{0,63}")
+        private val roleSlots = mapOf(
+            "background" to "black",
+            "surface" to "bright_black",
+            "text" to "bright_white",
+            "secondaryText" to "white",
+            "accent" to "bright_blue",
+            "error" to "bright_red",
+            "selection" to "yellow",
+            "divider" to "magenta",
+            "link" to "bright_blue",
+            "checkbox" to "bright_green",
+        )
+        private val darkColors = listOf(
+            "#282828", "#cc241d", "#98971a", "#504945", "#458588", "#504945", "#689d6a", "#a89984",
+            "#3c3836", "#fb4934", "#b8bb26", "#fabd2f", "#83a598", "#d3869b", "#8ec07c", "#ebdbb2",
+        )
+        private val lightColors = listOf(
+            "#fbf1c7", "#cc241d", "#98971a", "#d5c4a1", "#458588", "#d5c4a1", "#689d6a", "#7c6f64",
+            "#ebdbb2", "#9d0006", "#79740e", "#b57614", "#076678", "#8f3f71", "#427b58", "#3c3836",
+        )
 
-        fun parse(text: String): CustomTheme = validateObject(JSONObject(text))
+        fun parse(text: String): CustomTheme = parseAll(text).single()
 
-        fun parseAll(text: String): List<CustomTheme> {
-            val parsed = JSONTokener(text).nextValue()
-            if (parsed is JSONArray) {
-                require(parsed.length() in 1..16)
-                return (0 until parsed.length()).map { validateObject(parsed.getJSONObject(it)) }
+        fun parseAll(text: String, fallbackName: String = "Custom theme"): List<CustomTheme> {
+            val source = ThemeJson.parseAnsi(text.trimStart('\uFEFF'))
+            val declared = source.opt("name")
+            require(declared == null || declared is String)
+            val name = (declared as? String)?.trim()?.takeIf { it.isNotEmpty() }
+                ?: fallbackName.trim().take(80).ifEmpty { "Custom theme" }
+            require(name.length <= 80)
+            return ThemeJson.readVariants(source).map { variant ->
+                val palette = source.getJSONObject(variant.key())
+                val canonical = JSONObject(ThemeColors.normalizeAnsi(palette.length(), palette::opt))
+                fromColors(name, variant == ThemeJson.Variant.DARK, canonical)
             }
-            val json = parsed as? JSONObject ?: error("Invalid theme JSON")
-            if (json.has("light") || json.has("dark")) {
-                require(json.get("schemaVersion") == 1)
-                val baseId = (json.opt("id") as? String)?.takeIf { idPattern.matches(it) } ?: "custom"
-                val baseName = (json.opt("name") as? String)?.trim()?.takeIf { it.isNotEmpty() && it.length <= 80 } ?: baseId
-                val list = mutableListOf<CustomTheme>()
-                for (variant in listOf("light", "dark")) {
-                    if (!json.has(variant)) continue
-                    val node = json.getJSONObject(variant)
-                    val entry = if (node.has("colors")) {
-                        JSONObject(node.toString()).apply {
-                            if (!has("schemaVersion")) put("schemaVersion", 1)
-                            if (!has("id")) put("id", "${baseId.take(57)}-$variant")
-                            if (!has("name")) put("name", baseName)
-                            put("variant", variant)
-                        }
-                    } else {
-                        JSONObject()
-                            .put("schemaVersion", 1)
-                            .put("id", "${baseId.take(57)}-$variant")
-                            .put("name", baseName)
-                            .put("variant", variant)
-                            .put("colors", node)
-                    }
-                    list += validateObject(entry)
-                }
-                require(list.isNotEmpty())
-                return list
-            }
-            return listOf(validateObject(json))
         }
 
-        private fun validateObject(json: JSONObject): CustomTheme {
-            require(json.get("schemaVersion") == 1)
-            val id = json.get("id")
-            require(id is String && idPattern.matches(id))
-            require(json.get("name") is String && json.getString("name").isNotBlank() && json.getString("name").length <= 80)
-            val variant = json.get("variant")
-            require(variant == "light" || variant == "dark")
-            val colors = json.getJSONObject("colors")
-            require(roles.all(colors::has))
-            require(colors.keys().asSequence().all { ThemeColors.isRgbHex(colors.get(it)) })
-            return CustomTheme(json)
-        }
+        private fun fromColors(name: String, dark: Boolean, colors: JSONObject): CustomTheme =
+            CustomTheme(JSONObject().put("name", name).put(if (dark) "dark" else "light", colors), dark)
 
-        fun builtIn(dark: Boolean): CustomTheme {
-            val values = if (dark) {
-                listOf("#282828", "#3c3836", "#ebdbb2", "#a89984", "#83a598", "#fb4934",
-                    "#504945", "#504945", "#83a598", "#b8bb26")
-            } else {
-                listOf("#fbf1c7", "#ebdbb2", "#3c3836", "#7c6f64", "#076678", "#9d0006",
-                    "#d5c4a1", "#d5c4a1", "#076678", "#79740e")
-            }
-            val variant = if (dark) "dark" else "light"
-            return CustomTheme(JSONObject().put("schemaVersion", 1).put("id", "gruvbox-$variant")
-                .put("name", "Gruvbox ${if (dark) "Dark" else "Light"}").put("variant", variant)
-                .put("colors", JSONObject(roles.zip(values).toMap())))
-        }
+        private fun defaultColors(dark: Boolean) =
+            JSONObject(ThemeColors.ANSI_SLOTS.zip(if (dark) darkColors else lightColors).toMap())
+
+        fun builtIn(dark: Boolean): CustomTheme = fromColors("Gruvbox", dark, defaultColors(dark))
+
+        fun exportPair(dark: CustomTheme, light: CustomTheme): JSONObject =
+            JSONObject().put("name", if (dark.name == light.name) dark.name else "Irbit")
+                .put("dark", dark.colors).put("light", light.colors)
 
         fun materialYou(context: Context, dark: Boolean): CustomTheme {
             fun hex(resId: Int): String = String.format(Locale.ROOT, "#%06X", context.getColor(resId) and 0xFFFFFF)
@@ -123,77 +103,33 @@ internal class CustomTheme private constructor(val json: JSONObject) {
                     hex(android.R.color.system_accent3_600),
                 )
             }
-            val variant = if (dark) "dark" else "light"
-            return CustomTheme(JSONObject().put("schemaVersion", 1).put("id", "material-you-$variant")
-                .put("name", "Material You").put("variant", variant)
-                .put("colors", JSONObject(roles.zip(values).toMap())))
+            val colors = defaultColors(dark)
+            roleSlots.values.zip(values).forEach { (slot, value) -> colors.put(slot, value) }
+            return fromColors("Material You", dark, colors)
         }
-    }
-}
-
-internal fun fontName(bytes: ByteArray): String? = runCatching {
-    if (bytes.size < 12) return null
-    fun u16(at: Int) = ((bytes[at].toInt() and 0xFF) shl 8) or (bytes[at + 1].toInt() and 0xFF)
-    fun u32(at: Int) = ((bytes[at].toInt() and 0xFF) shl 24) or
-        ((bytes[at + 1].toInt() and 0xFF) shl 16) or
-        ((bytes[at + 2].toInt() and 0xFF) shl 8) or
-        (bytes[at + 3].toInt() and 0xFF)
-    val tables = u16(4)
-    if (12 + tables * 16 > bytes.size) return null
-    var nameOffset = -1
-    var nameLength = 0
-    for (i in 0 until tables) {
-        val rec = 12 + i * 16
-        if (bytes[rec] == 'n'.code.toByte() && bytes[rec + 1] == 'a'.code.toByte() &&
-            bytes[rec + 2] == 'm'.code.toByte() && bytes[rec + 3] == 'e'.code.toByte()
-        ) {
-            nameOffset = u32(rec + 8)
-            nameLength = u32(rec + 12)
-            break
-        }
-    }
-    if (nameOffset < 0 || nameOffset + 6 > bytes.size || nameOffset + nameLength > bytes.size) return null
-    val count = u16(nameOffset + 2)
-    val storageOffset = nameOffset + u16(nameOffset + 4)
-    if (nameOffset + 6 + count * 12 > bytes.size) return null
-    var bestScore = -1
-    var best: String? = null
-    for (i in 0 until count) {
-        val rec = nameOffset + 6 + i * 12
-        val platform = u16(rec)
-        val nameId = u16(rec + 6)
-        val len = u16(rec + 8)
-        val strOff = storageOffset + u16(rec + 10)
-        if ((nameId != 1 && nameId != 4) || len <= 0 || strOff < storageOffset || strOff + len > bytes.size) continue
-        val charset = if (platform == 3 || platform == 0) Charsets.UTF_16BE else Charsets.ISO_8859_1
-        val value = String(bytes, strOff, len, charset).trim().takeIf { it.isNotEmpty() && it.length <= 80 } ?: continue
-        val score = (if (nameId == 4) 10 else 5) + (if (platform == 3) 4 else if (platform == 0) 2 else 0)
-        if (score > bestScore) {
-            bestScore = score
-            best = value
-        }
-    }
-    best
-}.getOrNull()
-
-internal fun fontExtension(bytes: ByteArray): String {
-    require(bytes.size >= 12)
-    return when (bytes.take(4)) {
-        listOf<Byte>(0, 1, 0, 0) -> "ttf"
-        listOf<Byte>(79, 84, 84, 79) -> "otf"
-        else -> error("Unsupported font")
     }
 }
 
 internal fun loadFontFile(file: File): Typeface =
     Typeface.Builder(file).build() ?: error("Invalid font")
 
-internal fun loadFont(directory: File, bytes: ByteArray): Typeface {
-    val file = File.createTempFile("font-", ".${fontExtension(bytes)}", directory)
-    return try {
-        file.writeBytes(bytes)
-        loadFontFile(file)
-    } finally {
-        file.delete()
+
+internal fun fontExtension(bytes: ByteArray): String =
+    SfntFonts.detect(bytes)?.takeIf { it in SfntFonts.STANDARD_FORMATS }?.extension()
+        ?: error("Unsupported font")
+
+internal fun fontDisplayName(read: (SfntFonts.NameReader) -> Unit): String? = runCatching {
+    var bestScore = -1
+    var best: String? = null
+    read { record ->
+        if (record.id() != 1 && record.id() != 4) return@read
+        val value = record.decodeStandard()?.trim()?.takeIf { it.length in 1..80 } ?: return@read
+        val score = (if (record.id() == 4) 10 else 5) +
+            (if (record.platform() == 3) 4 else if (record.platform() == 0) 2 else 0)
+        if (score > bestScore) {
+            best = value
+            bestScore = score
+        }
     }
-}
+    best
+}.getOrNull()

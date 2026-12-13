@@ -1,5 +1,11 @@
 package io.github.aroum.launcher
 
+import io.github.aroum.android.common.BackupStreams
+import io.github.aroum.android.common.FileDigests
+import io.github.aroum.android.common.FileImports
+import io.github.aroum.android.common.SfntFonts
+import io.github.aroum.android.common.ThemeJson.Variant
+import io.github.aroum.android.common.ThemeSelection
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
@@ -1119,7 +1125,7 @@ class MainActivity : Activity() {
 
     private fun readNote(): String = try {
         noteFile.openRead().use {
-            it.readBounded(NOTE_LIMIT).decodeToString(throwOnInvalidSequence = true)
+            BackupStreams.readBounded(it, NOTE_LIMIT).decodeToString(throwOnInvalidSequence = true)
         }
     } catch (failure: FileNotFoundException) {
         if (noteFile.baseFile.exists()) throw failure
@@ -1844,16 +1850,22 @@ class MainActivity : Activity() {
         return "$active|$systemDark|$autoId|${importedRaw?.hashCode() ?: 0}"
     }
 
-    private fun resolvePalette(): CustomTheme {
-        val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+    private fun resolvePalette(
+        systemDark: Boolean = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES,
+    ): CustomTheme {
         val all by lazy { importedThemesList() }
         return when (val active = activeThemeId()) {
             "auto" -> {
                 val prefKey = if (systemDark) "auto_night_id" else "auto_day_id"
                 val chosenId = preferences.getString(prefKey, null)
                 if (chosenId == "material-you") return CustomTheme.materialYou(this, systemDark)
-                val byId = chosenId?.let { id -> all.firstOrNull { it.storageKey == id && it.dark == systemDark } }
-                byId ?: importedTheme(if (systemDark) "auto_dark" else "auto_light") ?: CustomTheme.builtIn(systemDark)
+                ThemeSelection.resolveAutomatic<CustomTheme>(
+                    if (systemDark) Variant.DARK else Variant.LIGHT,
+                    { chosenId?.let { id -> all.firstOrNull { it.storageKey == id } } },
+                    { importedTheme(if (systemDark) "auto_dark" else "auto_light") },
+                    { if (it.dark) Variant.DARK else Variant.LIGHT },
+                    { CustomTheme.builtIn(it == Variant.DARK) },
+                )
             }
             "material-you" -> CustomTheme.materialYou(this, systemDark)
             "material-you:light" -> CustomTheme.materialYou(this, false)
@@ -1884,7 +1896,7 @@ class MainActivity : Activity() {
         }
         if (list.isEmpty()) {
             preferences.getString("custom_font", null)?.let { encoded ->
-                val decodedName = runCatching { fontName(Base64.decode(encoded, Base64.NO_WRAP)) }.getOrNull()
+                val decodedName = fontDisplayName { SfntFonts.readNames(Base64.decode(encoded, Base64.NO_WRAP), FONT_LIMIT, it) }
                 list += FontEntry("custom", decodedName ?: getString(R.string.font_custom), "", encoded)
             }
         }
@@ -2233,7 +2245,12 @@ class MainActivity : Activity() {
         super.onActivityResult(request, result, data)
         if (result != RESULT_OK) return
         val uri = data?.data ?: return
-        val exportedTheme = palette.json.toString()
+        val exportedTheme = if (request == EXPORT_THEME) {
+            when (activeThemeId()) {
+                "auto", "material-you" -> CustomTheme.exportPair(resolvePalette(true), resolvePalette(false))
+                else -> palette.json
+            }.toString()
+        } else ""
         val exportedNote = noteText
         val exportedPerformance = if (request == EXPORT_PERFORMANCE) {
             performanceTimings.joinToString(separator = "\n", postfix = "\n")
@@ -2241,10 +2258,14 @@ class MainActivity : Activity() {
         val snapshot = preferences.all
         val accepted = worker.submit(PRIORITY_LOW) {
             try {
-                fun read(limit: Int) = checkNotNull(contentResolver.openInputStream(uri)).use { it.readBounded(limit) }
+                val source = FileImports.InputSource { contentResolver.openInputStream(uri) }
+                val limitMessage = "File exceeds size limit"
                 when (request) {
                     IMPORT_THEME -> {
-                        val imported = CustomTheme.parseAll(read(THEME_LIMIT * 2).decodeToString(throwOnInvalidSequence = true))
+                        val imported = CustomTheme.parseAll(
+                            FileImports.read(source, THEME_LIMIT, limitMessage).decodeToString(throwOnInvalidSequence = true),
+                            readDisplayName(uri)?.substringBeforeLast('.').orEmpty(),
+                        )
                         documentUi { previewThemes(imported) }
                     }
                     EXPORT_PERFORMANCE -> {
@@ -2258,24 +2279,24 @@ class MainActivity : Activity() {
                         documentUi { toast(R.string.file_saved) }
                     }
                     IMPORT_FONT -> {
-                        val bytes = read(FONT_LIMIT)
-                        val ext = fontExtension(bytes)
-                        val id = "font_${System.currentTimeMillis().toString(36)}"
-                        val fileName = "$id.$ext"
-                        if (!fontsDir.exists()) fontsDir.mkdirs()
-                        val dest = File(fontsDir, fileName)
-                        val typeface = try {
-                            dest.writeBytes(bytes)
-                            loadFontFile(dest)
-                        } catch (failure: Throwable) {
-                            dest.delete()
-                            throw failure
+                        check(fontsDir.isDirectory || fontsDir.mkdirs())
+                        val (fileName, typeface, parsedName) = FileImports.withStagedFile(
+                            source, cacheDir, "import-", ".tmp", FONT_LIMIT.toLong(), limitMessage,
+                        ) { staged ->
+                            val format = SfntFonts.validate(staged, FONT_LIMIT.toLong(), SfntFonts.STANDARD_FORMATS)
+                            val id = "font_${FileDigests.sha256(staged).take(48)}"
+                            val name = "$id.${format.extension()}"
+                            val font = loadFontFile(staged)
+                            val displayName = fontDisplayName { SfntFonts.readNames(staged, FONT_LIMIT, it) }
+                            val dest = File(fontsDir, name)
+                            if (!dest.isFile) java.nio.file.Files.move(staged.toPath(), dest.toPath())
+                            Triple(name, font, displayName)
                         }
-                        val parsedName = fontName(bytes)
+                        val id = fileName.substringBeforeLast('.')
                         val displayName = parsedName ?: readDisplayName(uri)?.substringBeforeLast('.')?.trim()
                             ?.takeIf { it.isNotEmpty() }
                         documentUi {
-                            val list = importedFontsList().toMutableList()
+                            val list = importedFontsList().filterNot { it.id == id }.toMutableList()
                             while (list.size >= MAX_BACKUP_FONTS) {
                                 val removed = list.removeAt(0)
                                 if (removed.file.isNotEmpty()) File(fontsDir, removed.file).delete()

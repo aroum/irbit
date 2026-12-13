@@ -1,5 +1,6 @@
 package io.github.aroum.launcher
 
+import io.github.aroum.android.common.BackupStreams
 import org.json.JSONArray
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -66,15 +67,15 @@ class BackupTest {
 
     @Test fun roundTripsCustomThemeAndRejectsInvalidColor() {
         val theme = CustomTheme.builtIn(dark = true).json
-        val colors = theme.getJSONObject("colors")
-        colors.put("accent", "#A1b2C3")
+        val colors = theme.getJSONObject("dark")
+        colors.put("bright_blue", "#A1b2C3")
         val bytes = ByteArrayOutputStream()
         Backup.write(bytes, mapOf("custom_theme" to theme.toString()), "")
         val restored = Backup.read(bytes.toByteArray().inputStream())
         val restoredTheme = CustomTheme.parse(restored.getValue("custom_theme") as String)
-        assertEquals("#A1b2C3", restoredTheme.json.getJSONObject("colors").getString("accent"))
+        assertEquals("#a1b2c3", restoredTheme.json.getJSONObject("dark").getString("bright_blue"))
 
-        colors.put("accent", "#A1b2C3ff")
+        colors.put("bright_blue", "#A1b2C3ff")
         assertThrows(IllegalArgumentException::class.java) { CustomTheme.parse(theme.toString()) }
     }
 
@@ -112,8 +113,8 @@ class BackupTest {
 
     @Test fun enforcesUncompressedSizeLimit() {
         val bytes = byteArrayOf(1, 2)
-        assertArrayEquals(bytes, bytes.inputStream().readBounded(2))
-        assertThrows(IllegalArgumentException::class.java) { bytes.inputStream().readBounded(1) }
+        assertArrayEquals(bytes, BackupStreams.readBounded(bytes.inputStream(), 2))
+        assertThrows(IllegalArgumentException::class.java) { BackupStreams.readBounded(bytes.inputStream(), 1) }
     }
 
     @Test fun rejectsExcessBackupEntries() {

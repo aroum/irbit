@@ -4,22 +4,9 @@
 
 # Themes
 
-Import a single light or dark theme, a day/night pair, or a JSON array of themes. Importing a pair adds both variants, assigns them as the day and night themes and selects automatic mode.
+Themes use the Droidulator JSON format: optional `name` and at least one of `dark` or `light`, each with exactly 16 ANSI slots and `#RRGGBB` values. Importing both variants enables automatic day/night switching.
 
-A single theme requires `schemaVersion: 1`, a lowercase `id` matching `^[a-z0-9][a-z0-9_-]{0,63}$`, a display `name` of 1–80 characters, and a `variant` of `light` or `dark`. A day/night pair uses `light` and `dark` objects in place of the single variant. See the [schema](../theme.schema.json), [single-theme example](../theme-example.json), and [day/night example](../theme-day-night-example.json).
-
-Each palette requires these `#RRGGBB` colors:
-
-- `background` for screen backgrounds
-- `surface` for cards, panels and bars
-- `text` for primary text
-- `secondaryText` for secondary text, hints and past calendar events
-- `accent` for icons, switches and emphasis
-- `error` for errors
-- `selection` for selected items
-- `divider` for separators
-- `link` for links in notes
-- `checkbox` for note checkboxes
+[JSON Schema](../theme.schema.json) · [Dark](../theme-example.json) · [Dark + light](../theme-day-night-example.json)
 
 ## Nerd Fonts
 

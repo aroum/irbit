@@ -1,5 +1,6 @@
 package io.github.aroum.launcher
 
+import io.github.aroum.android.common.BackupStreams
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -113,7 +114,7 @@ internal object CrashReporter {
     fun report(context: Context): String? = runCatching {
         val atomic = file(context)
         if (atomic.baseFile.length() > 65_536) return null
-        val bytes = atomic.openRead().use { it.readBounded(65_536) }
+        val bytes = atomic.openRead().use { BackupStreams.readBounded(it, 65_536) }
         JSONObject(bytes.decodeToString(throwOnInvalidSequence = true)).optString("text").takeIf { it.isNotBlank() }
     }.getOrNull()
 
@@ -122,7 +123,7 @@ internal object CrashReporter {
             val manager = context.getSystemService(ActivityManager::class.java) ?: return
             val previous = runCatching {
                 val atomic = file(context)
-                if (atomic.baseFile.exists()) JSONObject(atomic.openRead().use { it.readBounded(65_536) }.decodeToString()) else null
+                if (atomic.baseFile.exists()) JSONObject(atomic.openRead().use { BackupStreams.readBounded(it, 65_536) }.decodeToString()) else null
             }.getOrNull()
             for (exit in manager.getHistoricalProcessExitReasons(context.packageName, 0, 5)) {
                 val reason = exit.reason
