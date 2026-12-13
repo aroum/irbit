@@ -17,77 +17,31 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  release:
+  apk:
     needs: tests
+    uses: ./.github/workflows/android.yml
+    secrets:
+      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
+  publish:
+    needs: apk
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          submodules: recursive
-          persist-credentials: false
-      - uses: ./shared/android-common/.github/actions/android-setup
-        with:
-          java-version: '17'
-      - name: Prepare release metadata
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_REF_NAME" =~ ^v?[0-9][0-9A-Za-z._-]*$ ]]
-          echo "IRBIT_VERSION_CODE=$(date -u +%y%m%d)" >> "$GITHUB_ENV"
-          echo "IRBIT_VERSION_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
-          echo "APK_NAME=irbit-$GITHUB_REF_NAME.apk" >> "$GITHUB_ENV"
-          echo "ARTIFACT_NAME=irbit-$GITHUB_REF_NAME" >> "$GITHUB_ENV"
-      - run: ./gradlew :app:assembleRelease :app:packageReleaseNotices --stacktrace
-      - name: Sign and verify APK
-        env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          : "${RELEASE_KEYSTORE_BASE64:?Missing signing keystore}"
-          : "${RELEASE_STORE_PASSWORD:?Missing keystore password}"
-          : "${RELEASE_KEY_ALIAS:?Missing key alias}"
-          : "${RELEASE_KEY_PASSWORD:?Missing key password}"
-          umask 077
-          key="$(mktemp)"
-          trap 'rm -f "$key"' EXIT
-          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 \
-            app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
-          keytool -exportcert -keystore "$key" -storepass:env RELEASE_STORE_PASSWORD \
-            -alias "$RELEASE_KEY_ALIAS" -file "$RUNNER_TEMP/release-cert.der"
-          expected=$(sha256sum "$RUNNER_TEMP/release-cert.der" | cut -d ' ' -f 1)
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$key" --ks-key-alias "$RELEASE_KEY_ALIAS" \
-            --ks-pass env:RELEASE_STORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD \
-            --out "$APK_NAME" "$RUNNER_TEMP/aligned.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$APK_NAME"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_NAME" > "$RUNNER_TEMP/apk-signature.txt"
-          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt")
-          test "$actual" = "$expected"
-          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
-      - id: apk
-        uses: ./shared/android-common/.github/actions/check-apk
-        with:
-          pattern: irbit-*.apk
-          native: none
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.ARTIFACT_NAME }}
-          path: |
-            ${{ env.APK_NAME }}
-            ${{ env.APK_NAME }}.sha256
-            LICENSE
-            NOTICE
-            app/build/distributions/third-party-licenses.zip
-          retention-days: 3
-          if-no-files-found: error
+          name: irbit
+          path: dist
+      - name: Check the release checksum
+        working-directory: dist
+        run: sha256sum -c irbit.apk.sha256
       - name: Publish tagged release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$APK_NAME" "$APK_NAME.sha256" LICENSE NOTICE \
-            app/build/distributions/third-party-licenses.zip --verify-tag --generate-notes
+          gh release create "$GITHUB_REF_NAME" dist/irbit.apk dist/irbit.apk.sha256             dist/LICENSE dist/NOTICE dist/third-party-licenses.zip --verify-tag --generate-notes

@@ -4,7 +4,7 @@
 
 # Verification and releases
 
-Build creates one APK on branch pushes, pull requests, and manual runs. Tests runs JVM tests, lint, and the Android compatibility job. That job checks the Home role, calendar events, font restore, and icon queue recovery on Android 12 and 16. Check gestures, IME, TalkBack, and real-app scenarios on a physical device.
+Build Release creates a release-signed `irbit.apk` on branch pushes and manual runs. Build Debug is manual and produces `irbit-debug.apk`. Both use the artifact name `irbit`. Tests runs JVM tests, lint, and the Android compatibility job. That job checks the Home role, calendar events, font restore, and icon queue recovery on Android 12 and 16. Check gestures, IME, TalkBack, and real-app scenarios on a physical device.
 
 Release runs Tests on version tags matching `v*` or `YY.MM.DD`, then publishes a signed APK and generated notes. It matches the APK signing certificate against the configured key and attaches the APK, SHA-256 checksum, MIT license, NOTICE and third-party license archive. The archive lists the artifacts in `releaseRuntimeClasspath` and preserves notices found in their AAR and JAR files. R8 may remove individual classes after dependency resolution.
 

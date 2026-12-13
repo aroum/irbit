@@ -29,6 +29,6 @@
 
 Для нового клона используйте `git clone --recurse-submodules https://github.com/aroum/irbit.git`. В существующем клоне перед сборкой выполните `git submodule update --init --recursive`.
 
-GitHub Actions запускает Build при push в любую ветку и сохраняет артефакт `launcher-debug`. Версионный тег запускает тесты и публикацию подписанного APK. Подробнее о [проверках и подписании](docs/ru/verification.md).
+Build Release запускается при push в любую ветку и сохраняет подписанный релизным ключом `irbit.apk` в артефакте `irbit`. Версионный тег запускает тесты и публикацию той же сборки. Подробнее о [проверках и подписании](docs/ru/verification.md).
 
 Собственный код irbit распространяется по [MIT](LICENSE). Уведомления о сторонних компонентах приведены в [NOTICE](NOTICE) и архиве `third-party-licenses.zip` рядом с APK. [Атрибуция и условия погодных сервисов](docs/ru/weather-sources.md) описаны отдельно.

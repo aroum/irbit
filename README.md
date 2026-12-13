@@ -29,6 +29,6 @@ Install a signed APK from [GitHub Releases](https://github.com/aroum/irbit/relea
 
 Clone with `git clone --recurse-submodules https://github.com/aroum/irbit.git`. In an existing checkout, run `git submodule update --init --recursive` before building.
 
-GitHub Actions runs Build on pushes to every branch and provides the `launcher-debug` artifact. Release tags trigger tests and publication of a signed APK. See [verification and signing](docs/en/verification.md).
+Build Release runs on every branch push and uploads a release-signed `irbit.apk` in the `irbit` artifact. Release tags trigger tests and publish the same signed build. See [verification and signing](docs/en/verification.md).
 
 The original irbit code is licensed under [MIT](LICENSE). Third-party notices are in [NOTICE](NOTICE) and the `third-party-licenses.zip` archive published with the APK. See [weather attribution and service terms](docs/en/weather-sources.md).

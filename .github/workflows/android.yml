@@ -1,22 +1,31 @@
-name: Build
+name: Build Release
 
 on:
   push:
     branches: ['**']
-  pull_request:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      RELEASE_KEYSTORE_BASE64:
+        required: true
+      RELEASE_STORE_PASSWORD:
+        required: true
+      RELEASE_KEY_ALIAS:
+        required: true
+      RELEASE_KEY_PASSWORD:
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
 
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,16 +34,63 @@ jobs:
       - uses: ./shared/android-common/.github/actions/android-setup
         with:
           java-version: '17'
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --stacktrace
+      - name: Prepare version metadata
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" =~ ^v?[0-9][0-9A-Za-z._-]*$ ]]
+            version="$GITHUB_REF_NAME"
+          else
+            version="$(date -u +%y.%m.%d)-${GITHUB_SHA:0:7}"
+          fi
+          echo "IRBIT_VERSION_NAME=${version#v}" >> "$GITHUB_ENV"
+          echo "IRBIT_VERSION_CODE=$(date -u +%y%m%d)" >> "$GITHUB_ENV"
+      - run: ./gradlew :app:assembleRelease :app:packageReleaseNotices --stacktrace
+      - name: Sign and verify APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${RELEASE_KEYSTORE_BASE64:?Missing signing keystore}"
+          : "${RELEASE_STORE_PASSWORD:?Missing keystore password}"
+          : "${RELEASE_KEY_ALIAS:?Missing key alias}"
+          : "${RELEASE_KEY_PASSWORD:?Missing key password}"
+          mkdir -p dist
+          APK_NAME=dist/irbit.apk
+          umask 077
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$key"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          keytool -exportcert -keystore "$key" -storepass:env RELEASE_STORE_PASSWORD \
+            -alias "$RELEASE_KEY_ALIAS" -file "$RUNNER_TEMP/release-cert.der"
+          expected=$(sha256sum "$RUNNER_TEMP/release-cert.der" | cut -d ' ' -f 1)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$key" --ks-key-alias "$RELEASE_KEY_ALIAS" \
+            --ks-pass env:RELEASE_STORE_PASSWORD --key-pass env:RELEASE_KEY_PASSWORD \
+            --out "$APK_NAME" "$RUNNER_TEMP/aligned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$APK_NAME"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_NAME" > "$RUNNER_TEMP/apk-signature.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt")
+          test "$actual" = "$expected"
+          (cd dist && sha256sum irbit.apk > irbit.apk.sha256)
+          cp LICENSE NOTICE app/build/distributions/third-party-licenses.zip dist/
       - id: apk
         uses: ./shared/android-common/.github/actions/check-apk
         with:
-          pattern: app/build/outputs/apk/debug/*.apk
+          pattern: dist/irbit.apk
           native: none
       - uses: actions/upload-artifact@v7
         with:
-          name: launcher-debug
-          path: ${{ steps.apk.outputs.apk }}
+          name: irbit
+          path: |
+            dist/irbit.apk
+            dist/irbit.apk.sha256
+            dist/LICENSE
+            dist/NOTICE
+            dist/third-party-licenses.zip
           if-no-files-found: error
           retention-days: 7
