@@ -11,6 +11,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          submodules: true
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -33,6 +34,7 @@ jobs:
         run: |
           set -euo pipefail
           git worktree add --detach "$RUNNER_TEMP/current" HEAD
+          git -C "$RUNNER_TEMP/current" submodule update --init --recursive
           for variant in before after; do
             checkout="$RUNNER_TEMP/baseline"
             if [[ "$variant" == after ]]; then checkout="$RUNNER_TEMP/current"; fi

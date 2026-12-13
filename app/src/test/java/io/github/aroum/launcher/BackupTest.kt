@@ -64,6 +64,20 @@ class BackupTest {
         assertEquals(listOf("Work|Personal"), decodeGroupOrder("Work|Personal", setOf("Work|Personal")))
     }
 
+    @Test fun roundTripsCustomThemeAndRejectsInvalidColor() {
+        val theme = CustomTheme.builtIn(dark = true).json
+        val colors = theme.getJSONObject("colors")
+        colors.put("accent", "#A1b2C3")
+        val bytes = ByteArrayOutputStream()
+        Backup.write(bytes, mapOf("custom_theme" to theme.toString()), "")
+        val restored = Backup.read(bytes.toByteArray().inputStream())
+        val restoredTheme = CustomTheme.parse(restored.getValue("custom_theme") as String)
+        assertEquals("#A1b2C3", restoredTheme.json.getJSONObject("colors").getString("accent"))
+
+        colors.put("accent", "#A1b2C3ff")
+        assertThrows(IllegalArgumentException::class.java) { CustomTheme.parse(theme.toString()) }
+    }
+
     @Test fun roundTripsTwentyFourPinnedApps() {
         val pins = (1..24).joinToString("|") { "example.app$it/.Main" }
         val bytes = ByteArrayOutputStream()

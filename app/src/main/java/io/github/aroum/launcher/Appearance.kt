@@ -3,6 +3,7 @@ package io.github.aroum.launcher
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import io.github.aroum.android.common.ThemeColors
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -24,7 +25,6 @@ internal class CustomTheme private constructor(val json: JSONObject) {
     companion object {
         private val roles = listOf("background", "surface", "text", "secondaryText", "accent",
             "error", "selection", "divider", "link", "checkbox")
-        private val hex = Regex("#[0-9a-fA-F]{6}")
         private val idPattern = Regex("[a-z0-9][a-z0-9_-]{0,63}")
 
         fun parse(text: String): CustomTheme = validateObject(JSONObject(text))
@@ -76,7 +76,7 @@ internal class CustomTheme private constructor(val json: JSONObject) {
             require(variant == "light" || variant == "dark")
             val colors = json.getJSONObject("colors")
             require(roles.all(colors::has))
-            require(colors.keys().asSequence().all { colors.get(it).let { value -> value is String && hex.matches(value) } })
+            require(colors.keys().asSequence().all { ThemeColors.isRgbHex(colors.get(it)) })
             return CustomTheme(json)
         }
 

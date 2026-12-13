@@ -1,13 +1,12 @@
 package io.github.aroum.launcher
 
 import android.util.Base64
+import io.github.aroum.android.common.BackupStreams
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 internal const val FONT_LIMIT = 6 * 1024 * 1024
@@ -21,30 +20,11 @@ internal const val MAX_BACKUP_FONTS = 16
 internal const val TOTAL_BACKUP_LIMIT = MAX_BACKUP_FONTS * FONT_LIMIT +
     (MAX_BACKUP_THEMES + 3) * THEME_LIMIT + 3 * JSON_LIMIT + NOTE_LIMIT + 1024
 
-internal fun InputStream.readBounded(limit: Int): ByteArray {
-    val output = java.io.ByteArrayOutputStream()
-    val buffer = ByteArray(8192)
-    while (true) {
-        val count = read(buffer)
-        if (count < 0) break
-        require(count <= limit - output.size()) { "File exceeds size limit" }
-        output.write(buffer, 0, count)
-    }
-    return output.toByteArray()
-}
+internal fun InputStream.readBounded(limit: Int): ByteArray =
+    BackupStreams.readBounded(this, limit, "File exceeds size limit")
 
-private fun InputStream.copyBounded(output: OutputStream, limit: Int, remainingTotal: Long): Long {
-    val buffer = ByteArray(8192)
-    var written = 0L
-    while (true) {
-        val count = read(buffer)
-        if (count < 0) break
-        written += count
-        require(written <= limit && written <= remainingTotal) { "Archive exceeds size limit" }
-        output.write(buffer, 0, count)
-    }
-    return written
-}
+private fun InputStream.copyBounded(output: OutputStream, limit: Int, remainingTotal: Long): Long =
+    BackupStreams.copyBounded(this, output, minOf(limit.toLong(), remainingTotal), "Archive exceeds size limit")
 
 internal fun decodeGroupOrder(value: String, groups: Set<String>): List<String> {
     if (value.startsWith("[")) {
@@ -102,15 +82,13 @@ internal object Backup {
         ZipOutputStream(output).use { zip ->
             var remaining = TOTAL_BACKUP_LIMIT.toLong()
             val writtenEntries = mutableSetOf<String>()
-            fun openEntry(name: String, size: Long) {
+            fun validateEntry(name: String, size: Long) {
                 require(writtenEntries.add(name) && writtenEntries.size <= MAX_BACKUP_ENTRIES)
                 require(size <= limitFor(name) && size <= remaining)
-                zip.putNextEntry(ZipEntry(name))
             }
             fun writeBytes(name: String, bytes: ByteArray) {
-                openEntry(name, bytes.size.toLong())
-                zip.write(bytes)
-                zip.closeEntry()
+                validateEntry(name, bytes.size.toLong())
+                BackupStreams.writeEntry(zip, name) { it.write(bytes) }
                 remaining -= bytes.size
             }
             writeBytes("note.md", note.toByteArray())
@@ -150,9 +128,10 @@ internal object Backup {
                         }
                         val ext = fontExtension(header)
                         val fileName = "fonts/user/$id.$ext"
-                        openEntry(fileName, size)
-                        remaining -= localFile.inputStream().use { it.copyBounded(zip, FONT_LIMIT, remaining) }
-                        zip.closeEntry()
+                        validateEntry(fileName, size)
+                        remaining -= BackupStreams.writeEntry(zip, fileName) { contents ->
+                            localFile.inputStream().use { it.copyBounded(contents, FONT_LIMIT, remaining) }
+                        }
                         fontMeta.put(JSONObject().put("id", id).put("name", name).put("file", fileName))
                     } else if (item.has("data")) {
                         val bytes = Base64.decode(item.getString("data"), Base64.NO_WRAP)
@@ -189,49 +168,45 @@ internal object Backup {
             var totalBytes = 0L
             var themeCount = 0
             var fontCount = 0
-            ZipInputStream(input).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    entryCount++
-                    require(entryCount <= MAX_BACKUP_ENTRIES) { "Too many backup entries" }
-                    require(!entry.isDirectory && entry.name !in seen)
-                    seen += entry.name
-                    val limit = limitFor(entry.name)
-                    if (entry.size > 0) {
-                        require(entry.size <= limit && totalBytes + entry.size <= TOTAL_BACKUP_LIMIT) {
-                            "Archive exceeds size limit"
-                        }
+            BackupStreams.readZip(input) { entry, contents ->
+                entryCount++
+                require(entryCount <= MAX_BACKUP_ENTRIES) { "Too many backup entries" }
+                require(!entry.isDirectory && entry.name !in seen)
+                seen += entry.name
+                val limit = limitFor(entry.name)
+                if (entry.size > 0) {
+                    require(entry.size <= limit && totalBytes + entry.size <= TOTAL_BACKUP_LIMIT) {
+                        "Archive exceeds size limit"
                     }
-                    if (entry.name.startsWith("themes/user/")) {
-                        themeCount++
-                        require(themeCount <= MAX_BACKUP_THEMES) { "Too many themes" }
+                }
+                if (entry.name.startsWith("themes/user/")) {
+                    themeCount++
+                    require(themeCount <= MAX_BACKUP_THEMES) { "Too many themes" }
+                }
+                val isFontEntry = entry.name == "fonts/custom.ttf" ||
+                    entry.name == "fonts/custom.otf" ||
+                    entry.name.startsWith("fonts/user/")
+                if (isFontEntry) {
+                    fontCount++
+                    require(fontCount <= MAX_BACKUP_FONTS) { "Too many fonts" }
+                }
+                val remaining = TOTAL_BACKUP_LIMIT - totalBytes
+                if (isFontEntry && fontsDir != null) {
+                    val temp = File.createTempFile("font-", ".${entry.name.substringAfterLast('.')}", fontsDir)
+                    tempFiles += temp
+                    val size = temp.outputStream().use { out ->
+                        contents.copyBounded(out, limit, remaining)
                     }
-                    val isFontEntry = entry.name == "fonts/custom.ttf" ||
-                        entry.name == "fonts/custom.otf" ||
-                        entry.name.startsWith("fonts/user/")
-                    if (isFontEntry) {
-                        fontCount++
-                        require(fontCount <= MAX_BACKUP_FONTS) { "Too many fonts" }
-                    }
-                    val remaining = TOTAL_BACKUP_LIMIT - totalBytes
-                    if (isFontEntry && fontsDir != null) {
-                        val temp = File.createTempFile("font-", ".${entry.name.substringAfterLast('.')}", fontsDir)
-                        tempFiles += temp
-                        val size = temp.outputStream().use { out ->
-                            zip.copyBounded(out, limit, remaining)
-                        }
-                        totalBytes += size
-                        val header = ByteArray(12)
-                        temp.inputStream().use { require(it.read(header) == 12) }
-                        require(entry.name.endsWith(".${fontExtension(header)}"))
-                        stagedFonts[entry.name] = temp
-                    } else {
-                        val maxRead = minOf(limit.toLong(), remaining).toInt()
-                        val bytes = zip.readBounded(maxRead)
-                        totalBytes += bytes.size
-                        entries[entry.name] = bytes
-                    }
-                    zip.closeEntry()
+                    totalBytes += size
+                    val header = ByteArray(12)
+                    temp.inputStream().use { require(it.read(header) == 12) }
+                    require(entry.name.endsWith(".${fontExtension(header)}"))
+                    stagedFonts[entry.name] = temp
+                } else {
+                    val maxRead = minOf(limit.toLong(), remaining).toInt()
+                    val bytes = contents.readBounded(maxRead)
+                    totalBytes += bytes.size
+                    entries[entry.name] = bytes
                 }
             }
             fun json(name: String) = JSONObject(entries.getValue(name).decodeToString(throwOnInvalidSequence = true))

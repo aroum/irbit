@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Launcher"
 include(":app")
+include(":android-common")
+project(":android-common").projectDir = file("shared/android-common")

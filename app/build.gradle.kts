@@ -35,6 +35,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":android-common"))
     implementation("com.google.android.material:material:1.14.0")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("junit:junit:4.13.2")
