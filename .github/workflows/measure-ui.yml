@@ -1,4 +1,4 @@
-name: Measure launcher UI
+name: Profile
 on:
   workflow_dispatch:
 permissions:
