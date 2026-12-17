@@ -126,7 +126,7 @@
     <string name="navigate_back">Назад</string>
     <string name="weather_city_hint">Город или широта, долгота</string>
     <string name="weather_refresh_minutes">Интервал обновления (минуты)</string>
-    <string name="calendar_today_empty">На сегодня больше нет событий</string>
+    <string name="calendar_today_empty">Нет событий</string>
     <string name="calendar_permission_needed">Разрешите доступ к календарю в настройках</string>
     <string name="clear_search">Очистить поиск</string>
     <string name="note_format_checkbox">Чекбокс</string>

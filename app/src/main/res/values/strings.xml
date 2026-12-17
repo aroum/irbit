@@ -126,7 +126,7 @@
     <string name="navigate_back">Back</string>
     <string name="weather_city_hint">City or latitude, longitude</string>
     <string name="weather_refresh_minutes">Update interval (minutes)</string>
-    <string name="calendar_today_empty">No upcoming events today</string>
+    <string name="calendar_today_empty">No events</string>
     <string name="calendar_permission_needed">Allow calendar access in settings</string>
     <string name="clear_search">Clear search</string>
     <string name="note_format_checkbox">Checkbox</string>
