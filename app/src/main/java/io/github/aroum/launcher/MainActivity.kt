@@ -558,7 +558,7 @@ class MainActivity : Activity() {
             }
             if (weatherCity != null) {
                 homeWeather = label(weatherText(), moduleSize("font_size_weather", 32)).apply {
-                    contentDescription = weatherText(useIcon = false)
+                    contentDescription = weatherText(forAccessibility = true)
                     minHeight = 0
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -3063,7 +3063,7 @@ class MainActivity : Activity() {
         val nextWeather = weatherText()
         homeWeather?.let {
             if (it.text.toString() != nextWeather) it.text = nextWeather
-            val description = weatherText(useIcon = false)
+            val description = weatherText(forAccessibility = true)
             if (it.contentDescription != description) it.contentDescription = description
         }
         val now = System.currentTimeMillis()
@@ -3101,7 +3101,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun weatherText(useIcon: Boolean = true): String {
+    private fun weatherText(forAccessibility: Boolean = false): String {
         val report = cachedWeather?.takeIf { it.city == city && it.provider == weatherProvider } ?: return getString(R.string.weather_unavailable)
         val (condition, glyph) = when (report.code) {
             0, 1 -> R.string.weather_clear to "\uE30D"
@@ -3131,7 +3131,7 @@ class MainActivity : Activity() {
         val celsius = kotlin.math.round(report.celsius).toInt()
         val fahrenheit = kotlin.math.round(report.celsius * 9.0 / 5.0 + 32.0).toInt()
         val format = preferences.getInt("weather_format", 0)
-        val icon = if (useIcon && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
+        val icon = if (!forAccessibility && format in WEATHER_FORMAT_C_ICON..WEATHER_FORMAT_F_ICON) {
             val paint = android.graphics.Paint().apply { typeface = selectedTypeface }
             weatherPhaseGlyphs(report.code, report.isDay).firstOrNull(paint::hasGlyph)
                 ?: glyph?.takeIf(paint::hasGlyph)
@@ -3151,7 +3151,7 @@ class MainActivity : Activity() {
             format == 3 -> getString(R.string.weather_current_short_f, fahrenheit)
             else -> getString(R.string.weather_current, celsius, description)
         }
-        return if (System.currentTimeMillis() - report.fetched >= weatherInterval) {
+        return if (forAccessibility && System.currentTimeMillis() - report.fetched >= weatherInterval) {
             getString(R.string.weather_stale, text)
         } else text
     }
